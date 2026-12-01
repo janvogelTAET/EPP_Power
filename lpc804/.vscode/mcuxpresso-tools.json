@@ -1,0 +1,17 @@
+{
+  "version": "25.3",
+  "toolchainPath": "${env:TOOLCHAIN_PATH}",
+  "linkedProjects": [],
+  "trustZoneType": "none",
+  "multicoreType": "none",
+  "projectType": "sdk-freestanding",
+  "projectName": "epp-lpc804",
+  "sdk": {
+    "version": "25.06.00",
+    "path": "${env:MCUXPRESSO_SDK_PATH}",
+    "boardId": "lpcxpresso804",
+    "deviceId": "lpc804",
+    "coreId": "LPC804",
+    "partId": "core0"
+  }
+}

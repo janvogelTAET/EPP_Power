@@ -1,0 +1,107 @@
+{
+  "configurations": [
+    {
+      "type": "mcuxpresso-debug",
+      "name": "MCUXpresso Debug",
+      "request": "launch",
+      "cwd": "${workspaceFolder}",
+      "stopAtSymbol": "main",
+      "isAttach": false,
+      "skipBuildBeforeDebug": false,
+      "gdbInitCommands": [
+        "set remotetimeout 600",
+        "set debug-file-directory",
+        "set non-stop off"
+      ],
+      "gdbServerConfigs": {
+        "linkserver": {
+          "device": "LPC804:LPCXpresso804"
+        },
+        "segger": {
+          "rtos": "GDBServer/RTOSPlugin_FreeRTOS",
+          "gdbServerCwd": "${workspaceFolder}",
+          "device": "LPC804M101",
+        },
+        "pemicro": {
+          "device": "NXP_LPC8xx_LPC804M101"
+        }
+      },
+      "showDevDebugOutput": "none",
+      "probeType": "",
+      "probeSerialNumber": ""
+    },
+    {
+      "name": "J-Link cortex-debug with Host GDB Server",
+      "type": "cortex-debug",
+      "request": "launch",
+      "servertype": "external",
+      "cwd": "${workspaceFolder}",
+      "executable": "${command:cmake.launchTargetPath}",
+      "gdbTarget": "host.docker.internal:2331", // launch GDB server on host: JLinkGDBServerCLExe -select USB -device LPC804M101 -endian little -if SWD -rtos GDBServer/RTOSPlugin_FreeRTOS
+      "device": "lpc804",
+      "runToEntryPoint": "main", // "_reset_handler" or for example "main"
+      "postLaunchCommands":[
+          "monitor reset",
+          "monitor semihosting enable",
+          "monitor semihosting ioclient 1", // 1: telnet (localhost, port 50002); 2: gdb; 3: both telnet and gdbclient output
+      ],
+      "svdFile": "${env:MCUXPRESSO_SDK_PATH}/svd/LPC804core0.xml",
+      "loadFiles": [
+        "${command:cmake.launchTargetPath}"
+      ],
+    },
+    {
+      "name": "LinkServer cortex-debug with Host GDB Server",
+      "type": "cortex-debug",
+      "request": "launch",
+      "servertype": "external",
+      "cwd": "${workspaceFolder}",
+      "executable": "${command:cmake.launchTargetPath}",
+      "gdbTarget": "host.docker.internal:3333", // launch GDB Server host: LinkServer gdbserver --keep-alive --allow-remote LPC804:LPCXpresso804
+      "device": "lpc804",
+      "runToEntryPoint": "main", // "_reset_handler" or for example "main"
+      "postLaunchCommands":[
+          "monitor reset",
+          "monitor semihosting enable",
+          "monitor semihosting ioclient 1", // 1: telnet (localhost, port 50002); 2: gdb; 3: both telnet and gdbclient output
+      ],
+      "svdFile": "${env:MCUXPRESSO_SDK_PATH}/svd/LPC804core0.xml",
+      "loadFiles": [
+        "${command:cmake.launchTargetPath}"
+      ],
+    },
+    {
+      "name": "J-Link cortex-debug",
+      "type": "cortex-debug",
+      "request": "launch",
+      "servertype": "jlink",
+      "serverpath": "${env:SEGGER_GDB_SERVER}",
+      "cwd": "${workspaceFolder}",
+      "executable": "${command:cmake.launchTargetPath}",
+      "armToolchainPath": "${env:TOOLCHAIN_PATH}/bin",  // needed for gdb
+      "device": "LPC804M101",
+      "interface": "swd",
+      "runToEntryPoint": "main", // "ResetISR"
+      "postLaunchCommands": [
+          "monitor reset",
+          "monitor semihosting enable",
+          "monitor semihosting ioclient 1", // 1: telnet (port 2333); 2: gdb; 3: both telnet and gdbclient output
+      ],
+      "postRestartCommands": [],
+      "postResetCommands": [],
+      "rtos": "FreeRTOS",
+      "svdFile": "${env:MCUXPRESSO_SDK_PATH}/svd/LPC804core0.xml",
+      "rttConfig": {
+          "enabled": false,
+          "address": "auto",
+          "decoders": [
+              {
+                  "label": "",
+                  "port": 0,
+                  "type": "console"
+              }
+          ]
+      } 
+    }
+  ]
+}

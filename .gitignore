@@ -1,0 +1,27 @@
+# =====================================================================
+#  EPP Power -- was NICHT ins Repo gehoert
+# =====================================================================
+
+# NXP MCUXpresso SDK (gross, kommt aus epp-template-projects.zip / ILIAS)
+sdk/
+
+# McuLib von Erich Styger: eigenes Git-Repo im Projekt, nicht mitversionieren
+McuLib/
+
+# Build-Ausgaben
+build/
+out/
+*.elf
+*.bin
+*.hex
+*.s19
+*.map
+*.o
+*.d
+
+# Editor / OS
+.cache/
+compile_commands.json
+Thumbs.db
+desktop.ini
+*~
