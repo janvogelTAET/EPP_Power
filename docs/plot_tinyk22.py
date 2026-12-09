@@ -7,19 +7,19 @@ import matplotlib.pyplot as plt
 import matplotlib.ticker
 
 # (ID, Kurzbeschreibung, E pro Job [mJ], Aufbau) aus Messprotokoll.md Abschnitt 4
-# Fuer FK-T16/FK-T17 der korrigierte Wert (Fensterende bei 1.8 V zu frueh, siehe Abschnitt 4).
+# Fuer T17/T19 der korrigierte Wert (Fensterende bei 1.8 V zu frueh, siehe Abschnitt 4).
 DATA = [
-    ("JV-T0",  "Original: 120 MHz, aktives Warten, -O0",   55.71, "Jan"),
-    ("JV-T1",  "Release-Build -Os",                        52.76, "Jan"),
-    ("JV-T2",  "80 MHz statt 120 MHz",                     36.28, "Jan"),
-    ("JV-T3",  "500 ms in WAIT (LPTMR weckt)",             21.30, "Jan"),
-    ("JV-T4",  "500 ms in VLPS statt WAIT",                 3.518, "Jan"),
-    ("JV-T7",  "VLPS + -Os",                                2.462, "Jan"),
-    ("JV-T10", "LPTMR am LPO, Quarz im Schlaf aus",         1.993, "Jan"),
-    ("FK-T10", "gleiche Firmware wie JV-T10",               1.233, "Felix"),
-    ("JV-T14", "Marker-Wartezeiten in WAIT",                1.150, "Felix"),
-    ("FK-T16", "1.8 V statt 3.3 V (korr.)",                 0.726, "Felix"),
-    ("FK-T17", "1.8 V + Marker in WAIT (korr.)",            0.685, "Felix"),
+    ("T02",  "Original: 120 MHz, aktives Warten, -O0",   55.71, "Jan"),
+    ("T03",  "Release-Build -Os",                        52.76, "Jan"),
+    ("T05",  "80 MHz statt 120 MHz",                     36.28, "Jan"),
+    ("T07",  "500 ms in WAIT (LPTMR weckt)",             21.30, "Jan"),
+    ("T08",  "500 ms in VLPS statt WAIT",                 3.518, "Jan"),
+    ("T09",  "VLPS + -Os",                                2.462, "Jan"),
+    ("T12", "LPTMR am LPO, Quarz im Schlaf aus",         1.993, "Jan"),
+    ("T15", "gleiche Firmware wie T12",               1.233, "Felix"),
+    ("T18", "Marker-Wartezeiten in WAIT",                1.150, "Felix"),
+    ("T17", "1.8 V statt 3.3 V (korr.)",                 0.726, "Felix"),
+    ("T19", "1.8 V + Marker in WAIT (korr.)",            0.685, "Felix"),
 ]
 
 COLORS = {"Jan": "#257de0", "Felix": "#f47230"}  # Kategorien-Slots 1/2, validiert

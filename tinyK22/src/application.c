@@ -16,7 +16,7 @@
 #endif
 
 #if PL_CONFIG_USE_LOW_POWER && LP_CONFIG_MARKER_WAIT
-  #define MARKER_WAIT_MS(ms)  LP_WaitMs(ms)        /* in WAIT, PIT weckt (JV-T14) */
+  #define MARKER_WAIT_MS(ms)  LP_WaitMs(ms)        /* in WAIT, PIT weckt (T18) */
 #else
   #define MARKER_WAIT_MS(ms)  McuWait_WaitOSms(ms) /* aktives Warten (Original) */
 #endif
