@@ -14,7 +14,7 @@
 #define PL_CLOCK_RUN_80_MHZ      (1) /* RUN,   PEE  80 MHz */
 #define PL_CLOCK_VLPR_4_MHZ      (2) /* VLPR,  BLPI  4 MHz */
 
-#define PL_CONFIG_CLOCK          PL_CLOCK_HSRUN_120_MHZ /* select clock configuration */
+#define PL_CONFIG_CLOCK          PL_CLOCK_RUN_80_MHZ /* select clock configuration */
 
 void PL_Init(void);
 

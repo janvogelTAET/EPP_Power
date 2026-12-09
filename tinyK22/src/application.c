@@ -11,6 +11,9 @@
 #include "leds.h"
 #include "SelectionSort.h"
 #include "trigger.h"
+#if PL_CONFIG_USE_LOW_POWER
+  #include "LowPower.h"
+#endif
 
 static void blink(bool isStart) {
   /* measurement is during HIGH trigger signal */
@@ -48,7 +51,11 @@ static void workerJob(void) {
   for(int i=0; i<500; i++) {
     selectionSort(arr, sizeof(arr)/sizeof(arr[0]));
   }
+#if PL_CONFIG_USE_LOW_POWER && LP_CONFIG_USE_LP_TIMER
+  LP_SleepMs(500); /* schlafen statt aktiv warten, LPTMR0 weckt */
+#else
   McuWait_WaitOSms(500);
+#endif
   stopMarker();
 }
 
