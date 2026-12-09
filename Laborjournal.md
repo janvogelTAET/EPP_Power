@@ -65,6 +65,7 @@ Bei 1.8 V beendet der MCU-Link das Trigger-Fenster ca. 1 ms zu früh, genau beim
 | LPTMR vom 32-kHz-Oszillator (T11) | wacht nicht auf | verworfen, stattdessen LPO (T12) |
 | unbenutzte Modultakte abschalten | nicht gemessen | Register ausgelesen: es laufen nur die benötigten Takte |
 | 4 MHz (VLPR) statt 80 MHz (T06) | schlechter als Schlafen | pro Takt fast doppelt so viel Energie wie bei 80 MHz |
+| FreeRTOS statt bare-metal (T21–T24) | bestenfalls 2.30 mJ, +15 % gegen T12 | Idle Hook mit WAIT halbiert den Strom; erst Tickless Idle mit dem Low-Power-Timer erlaubt VLPS; Tick und Taskwechsel kosten zusätzlich |
 
 ## 4. Ergebnisse LPC804
 
@@ -112,6 +113,7 @@ Möglicher nächster Schritt: Power-down statt Deep-sleep; er kann höchstens di
 4. **Spannung wirkt linear, nicht quadratisch.** Die U²-Regel gilt für die Kernspannung; beide Mikrocontroller erzeugen diese intern.
 5. **Messaufbau und Messgerät prüfen.** Gleiche Firmware ergibt auf zwei Aufbauten verschiedene Werte; Messbereich-Jumper wirken erst nach Neustart des MCU-Link; bei 1.8 V endet das Trigger-Fenster zu früh.
 6. **Hypothesen einzeln testen.** So wurden plausible Vermutungen widerlegt, z. B. „der Flash bremst das Sortieren“ (T16).
+7. **Ein RTOS schläft nur, wenn man es lässt.** Der Idle Task dreht ohne Hook leer (39.6 mJ). Mit Tickless Idle und VLPS erreicht FreeRTOS fast den bare-metal-Wert, bleibt aber 15 % darüber (T24 gegen T12).
 
 Bewusste Grenzen: Der höhere Schlafstrom von Jans Aufbau (ca. 0.44 mA mehr) ist nicht zugeordnet; er liegt nicht am K22 (Messung mit K22 im tiefsten Modus VLLS0, T13). Beim LPC804 sind die Low-Power-Modi noch nicht gemessen.
 
@@ -148,3 +150,7 @@ Energie pro Job, Mittel über die Fenster. Vdd 3.3 V, wenn nicht anders angegebe
 | T18 | Felix | Marker in WAIT | 1.150 |
 | T17 | Felix | wie T15, 1.8 V | 0.726 (gemessen 0.686) |
 | T19 | Felix | wie T18, 1.8 V | 0.685 (gemessen 0.661) |
+| T21 | Jan | FreeRTOS, Idle Task dreht leer | 39.56 |
+| T22 | Jan | FreeRTOS, Idle Hook mit WFI (WAIT) | 20.41 |
+| T23 | Jan | FreeRTOS, Tickless Idle mit SysTick (WAIT) | 20.42 |
+| T24 | Jan | FreeRTOS, Tickless Idle mit LPTMR (VLPS) | 2.299 |

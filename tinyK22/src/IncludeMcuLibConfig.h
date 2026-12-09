@@ -20,7 +20,24 @@
   #define McuLib_CONFIG_CPU_VARIANT       McuLib_CONFIG_CPU_VARIANT_NXP_K22FN
 #endif
 /* ------------------- RTOS ---------------------------*/
-#define McuLib_CONFIG_SDK_USE_FREERTOS       (0)
+/* Standard: bare-metal, bester Stand (T01..T20). FreeRTOS nur fuer die RTOS-Messreihe T21..T24
+ * (gemessen 2.30 mJ gegen 1.99 mJ bare-metal T12): wird gebaut, wenn CMake RTOS_LP_MODE setzt
+ * (cmake --preset release -B build/rtos-N -DEPP_RTOS_LP=N, siehe rtos_messreihe.ps1). */
+#ifdef RTOS_LP_MODE
+  #define McuLib_CONFIG_SDK_USE_FREERTOS     (1)
+#else
+  #define McuLib_CONFIG_SDK_USE_FREERTOS     (0)
+#endif
+
+/* RTOS-Messreihe, Folien Teil 6: wie schlaeft der Idle Task? Nur eine Stufe waehlen.
+ * Ueberschreibbar beim Konfigurieren: cmake --preset release -B build/rtos-2 -DEPP_RTOS_LP=2 */
+#define RTOS_LP_NONE           (0) /* Idle Task dreht leer, Core laeuft immer (T21) */
+#define RTOS_LP_IDLE_HOOK      (1) /* Idle Hook mit WFI (WAIT), SysTick weckt jede 1 ms (T22) */
+#define RTOS_LP_TICKLESS       (2) /* Tickless Idle mit SysTick, WFI (WAIT), max. ca. 200 ms am Stueck (T23) */
+#define RTOS_LP_TICKLESS_VLPS  (3) /* Tickless Idle, Tick vom LPTMR (LPO 1 kHz), Schlaf in VLPS (T24) */
+#ifndef RTOS_LP_MODE
+  #define RTOS_LP_MODE         RTOS_LP_TICKLESS_VLPS
+#endif
 #define configTOTAL_HEAP_SIZE                (24*1024)
 #define configUSE_HEAP_SECTION_NAME          (1)
 #define configHEAP_SECTION_NAME_STRING       ".bss.$SRAM_LOWER.FreeRTOS"
@@ -28,7 +45,7 @@
 #define McuShellUart_CONFIG_IS_ENABLED        (1)
 #define McuShellUart_CONFIG_UART              McuShellUart_CONFIG_UART_K22FN512_LPUART0_C3_C4
 
-#define configUSE_TICKLESS_IDLE              (0)
+#define configUSE_TICKLESS_IDLE              (RTOS_LP_MODE>=RTOS_LP_TICKLESS)
 #define configTICK_RATE_HZ                   (1000)
 
 #define configUSE_IDLE_HOOK                   (1)
@@ -42,7 +59,8 @@
 #define configUSE_TIMERS                      (1)
 #define INCLUDE_xTimerPendFunctionCall        (1)
 
-#define configSYSTICK_USE_LOW_POWER_TIMER     (0)
+#define configSYSTICK_USE_LOW_POWER_TIMER     (RTOS_LP_MODE==RTOS_LP_TICKLESS_VLPS) /* LPTMR0 statt SysTick, laeuft in VLPS weiter */
+#define configSYSTICK_LOW_POWER_TIMER_CLOCK_HZ (1000) /* LPTMR0 am LPO 1 kHz (SDK-Default von LPTMR_GetDefaultConfig) */
 #define config_USE_STOP_MODE                  (0  && configSYSTICK_USE_LOW_POWER_TIMER)
 /* ---------------------------------------------------------------------------------------*/
 /* Unity */
@@ -64,7 +82,7 @@
 #define McuRTT_CONFIG_RTT_MAX_NUM_DOWN_BUFFERS (3)
 /* ---------------------------------------------------------------------------------------*/
 /* SystemView */
-#define configUSE_SEGGER_SYSTEM_VIEWER_HOOKS  (1)
+#define configUSE_SEGGER_SYSTEM_VIEWER_HOOKS  (0) /* aus: kein SystemView-Host beim Messen, die Hooks kosten nur Rechenzeit in jeder ISR */
 #define McuSystemView_CONFIG_RTT_BUFFER_SIZE  (256)
 /* ------------------- FatFS ---------------------------*/
 #define McuLib_CONFIG_USE_FAT_FS             (0)

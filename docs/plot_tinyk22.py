@@ -30,7 +30,7 @@ labels = [f"{i}  {d}" for i, d, _, _ in DATA]
 values = [v for _, _, v, _ in DATA]
 colors = [COLORS[a] for *_, a in DATA]
 
-fig, ax = plt.subplots(figsize=(7, 4.4), dpi=250)
+fig, ax = plt.subplots(figsize=(7, 3.9), dpi=250)
 y = range(len(DATA))[::-1]
 # Punktdiagramm statt Balken: auf log-Achse hat eine Balkenlaenge keine Bedeutung
 ax.scatter(values, list(y), s=70, color=colors, edgecolor="white", linewidth=2, zorder=3)

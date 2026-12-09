@@ -30,7 +30,11 @@
 
 /* 1: workerJob schlaeft die 500 ms in LP_LOW_POWER_MODE, LPTMR0 weckt (LP_SleepMs).
  * 0: Originalverhalten, 500 ms aktives Warten (McuWait). */
-#define LP_CONFIG_USE_LP_TIMER    		 (1) /* if using LPTMR0 as wake-up source, for WAIT or STOP mode */
+#if McuLib_CONFIG_SDK_USE_FREERTOS
+  #define LP_CONFIG_USE_LP_TIMER       (0) /* RTOS: Warten per vTaskDelay, im Modus 3 gehoert LPTMR0 dem RTOS-Tick */
+#else
+  #define LP_CONFIG_USE_LP_TIMER       (1) /* if using LPTMR0 as wake-up source, for WAIT or STOP mode */
+#endif
 
 /* 1: PTA0..PTA4 (SWD/JTAG/NMI, nach Reset mit Pull-ups, fuehren teils zum stromlosen K20)
  *    waehrend VLPS abschalten und danach wiederherstellen (Versuch T10: kein Effekt). 0: unveraendert. */
@@ -49,7 +53,11 @@
 /* 1: die 3 x 1 ms der LED-Marker (blink() in application.c) in WAIT statt aktivem Warten,
  *    PIT Kanal 0 (Bustakt, laeuft in WAIT weiter) weckt nach genau 1 ms (T18).
  * 0: Originalverhalten, aktives Warten (McuWait). */
-#define LP_CONFIG_MARKER_WAIT  (1)
+#if McuLib_CONFIG_SDK_USE_FREERTOS
+  #define LP_CONFIG_MARKER_WAIT  (0) /* RTOS: Marker warten per vTaskDelay, der Idle Task schlaeft */
+#else
+  #define LP_CONFIG_MARKER_WAIT  (1)
+#endif
 
 void LP_EnterLowPowerMode(void);
 

@@ -10,6 +10,27 @@
 #include "McuLibconfig.h"
 #include "FreeRTOS.h"
 #include "task.h"
+#include "fsl_device_registers.h" /* SCB->SCR */
+#include "platform.h"
+#if PL_CONFIG_USE_LOW_POWER
+  #include "LowPower.h"
+#endif
+
+#if RTOS_LP_MODE==RTOS_LP_TICKLESS_VLPS && (!PL_CONFIG_USE_LOW_POWER || LP_LOW_POWER_MODE!=LP_VLPS_MODE)
+  #error "RTOS_LP_TICKLESS_VLPS braucht PL_CONFIG_USE_LOW_POWER 1 und LP_LOW_POWER_MODE LP_VLPS_MODE (LowPower.h)"
+#endif
+#if RTOS_LP_MODE!=RTOS_LP_NONE && PL_CONFIG_CLOCK==PL_CLOCK_HSRUN_120_MHZ
+  #error "aus HSRUN ist weder WAIT noch VLPS erlaubt (B9): PL_CONFIG_CLOCK auf RUN stellen"
+#endif
+
+/* WFI in WAIT (Sleep): Core-Takt aus, SysTick/Bus laufen weiter, jeder Interrupt weckt.
+ * Reihenfolge laut Folien Teil 6: dsb (Speicherzugriffe fertig), wfi, isb (Pipeline neu). */
+static inline void RTOS_EnterWait(void) {
+  SCB->SCR &= ~SCB_SCR_SLEEPDEEP_Msk; /* Sleep (WAIT), nicht Deep Sleep (STOP/VLPS) */
+  __asm volatile("dsb");
+  __asm volatile("wfi");
+  __asm volatile("isb");
+}
 
 /*
 ** ===================================================================
@@ -105,6 +126,11 @@ void McuRTOS_vApplicationIdleHook(void)
 {
   /* Called whenever the RTOS is idle (from the IDLE task).
      Here would be a good place to put the CPU into low power mode. */
+#if RTOS_LP_MODE==RTOS_LP_IDLE_HOOK
+  RTOS_EnterWait(); /* schlafen bis zum naechsten Interrupt, also hoechstens bis zum naechsten Tick */
+#endif
+  /* RTOS_LP_NONE: nichts, der Idle Task dreht leer.
+   * Tickless: hier nicht schlafen, sonst doppelt (Folien Teil 6), das macht McuRTOS_vOnPreSleepProcessing. */
 }
 
 
@@ -123,13 +149,12 @@ void McuRTOS_vApplicationIdleHook(void)
 void McuRTOS_vOnPreSleepProcessing(TickType_t expectedIdleTicks)
 {
   (void)expectedIdleTicks; /* not used */
-#if McuLib_CONFIG_CPU_IS_ARM_CORTEX_M
-  /* example for ARM Cortex-M (enable SetOperationMode() in CPU component): */
-  /* Cpu_SetOperationMode(DOM_WAIT, NULL, NULL); */ /* Processor Expert way to get into WAIT mode */
-  /* or to wait for interrupt: */
-    __asm volatile("dsb");
-    __asm volatile("wfi");
-    __asm volatile("isb");
+  /* Aufruf aus vPortSuppressTicksAndSleep() mit gesperrten Interrupts (cpsid i):
+   * ein haengiger Interrupt weckt WFI trotzdem, die ISR laeuft nach dem Wiederfreigeben. */
+#if RTOS_LP_MODE==RTOS_LP_TICKLESS_VLPS
+  LP_EnterLowPowerMode(); /* VLPS, LPTMR0 (RTOS-Tick) weckt ueber den AWIC, danach PLL wieder auf PEE */
+#elif McuLib_CONFIG_CPU_IS_ARM_CORTEX_M
+  RTOS_EnterWait(); /* WAIT, SysTick weckt */
 #elif McuLib_CONFIG_CPU_IS_RISC_V
   #warning "NYI"
 #elif 0

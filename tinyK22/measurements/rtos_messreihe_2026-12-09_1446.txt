@@ -1,0 +1,6 @@
+RTOS-Messreihe 2026-12-09 14:46, Git 7325bf9 + RTOS-Aenderungen (uncommittet beim Messen), release (-Os), RUN 80 MHz, 15 s mit Trigger, Jans Board/Aufbau, 3.31-3.32 V
+Gebaut mit rtos_messreihe.ps1 -NurBauen, geflasht/gemessen einzeln mit epp.ps1 (flash tinyk22 rtos-N / measure tinyk22 <ID>)
+T21  Stufe 0  Idle Task dreht leer        ->  Mittel: 4 Fenster, dauer 513.6 ms, E pro Fenster 39.555 mJ (23.27 mA)
+T22  Stufe 1  Idle Hook WFI (WAIT)        ->  Mittel: 4 Fenster, dauer 513.6 ms, E pro Fenster 20.411 mJ (11.99 mA)
+T23  Stufe 2  Tickless SysTick (WAIT)     ->  Mittel: 4 Fenster, dauer 513.7 ms, E pro Fenster 20.422 mJ (11.99 mA)
+T24  Stufe 3  Tickless LPTMR (VLPS)       ->  Mittel: 4 Fenster, dauer 524.0 ms, E pro Fenster 2.299 mJ (1.32 mA)
