@@ -40,7 +40,7 @@ set(BOARD_DIR               "${PROJECT_ROOT_DIR}/board")        # where the boar
 set(EXECUTABLE              "${PROJECT_NAME}.elf")              # name oft the executable file
 set(MCUX_SDK_PROJECT_NAME   "${PROJECT_NAME}")                  # project name used by NXP SDK
 
-set(EXECUTABLE_OUTPUT_PATH ${ProjDirPath}/build/${CMAKE_BUILD_TYPE})
+set(EXECUTABLE_OUTPUT_PATH ${CMAKE_BINARY_DIR}) # = build/<preset>, bei -B eigener Ordner (z. B. build/release-o3)
 set(LIBRARY_OUTPUT_PATH ${ProjDirPath}/${CMAKE_BUILD_TYPE})
 
 # get MCUXpresso SDK toolchain file
