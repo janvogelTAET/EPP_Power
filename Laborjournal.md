@@ -195,6 +195,16 @@ Gemessen in L0: 1.87 mA aktiv. Die Datenblattwerte gelten mit allen Pins als Aus
 - Der Strom ist im Fenster flach (28–36 mA); damit entfallen grob 503/520 = **~97 % der Job-Energie auf aktives Warten**, ~3 % auf das Sortieren (abgeleitet unter Annahme konstanter Leistung). Compiler-Optimierung allein kann also höchstens etwa diese 3 % beeinflussen, solange gewartet statt geschlafen wird.
 - tinyK22 braucht pro Job 54.75 mJ, der LPC804 6.06 mJ (Faktor 9.0).
 
+### B9: tinyK22: aus HSRUN ist kein Low-Power-Modus erreichbar; Vorlage nicht lauffähig für STOP
+
+- Firmware startet in HSRUN 120 MHz: `tinyK22/board/clock_config.c:81` (`BOARD_BootClockHSRUN()`), `clock_config.h:110`.
+- Regel laut NXP-SDK-Demo `boards/frdmk22f/demo_apps/power_mode_switch/power_mode_switch.c:267` (SDK_25_06_00_MK22FN512xxx12.zip, gleicher Chip): „If current mode is HSRUN mode, the target mode must be RUN mode.“ WAIT/STOP also erst nach Wechsel HSRUN → RUN.
+- Vorhandene Alternative ohne HSRUN: `BOARD_BootClockRUN()` mit 80 MHz (`clock_config.c:171`, `clock_config.h:40`). McuWait rechnet mit `SystemCoreClock`, die Wartezeiten bleiben damit korrekt.
+- `LP_EnterLowPowerMode()` (STOP, `LowPower.c`) hat keine Aufweckquelle: `LP_CONFIG_USE_LP_TIMER (0)` ohne Code (`LowPower.h`), `driver_lptmr` fehlt in `cmake/config.cmake` (Treiber im SDK vorhanden: `sdk/devices/MK22F51212/drivers/fsl_lptmr.c`).
+- Nach STOP aus PEE (PLL) ist das MCG in PBE und muss per `CLOCK_SetPeeMode()` nach PLL-Lock zurückgeschaltet werden: SDK-Demo `power_mode_switch/hardware_init.c`, `APP_PowerPostSwitchHook`.
+- LPTMR läuft im STOP am LPO 1 kHz; Periode = `LPO_CLK_FREQ * t − 1` (SDK-Demo `power_mode_switch.c:207`).
+- Hinweis: Das Reference Manual in `Embedded_Power/Datenblaetter/K22P121M120SF5RM.pdf` gilt für MK22FX512/FN1M0 (Titelseite) und enthält kein HSRUN; für den MK22FN512 bräuchte es das RM K22P121M120SF7RM (nicht vorhanden).
+
 ## 6. Offene Punkte (nicht belegt)
 
 - tinyK22: Abweichendes Fenster 5 in T0 (Ursache unbekannt).
@@ -206,7 +216,7 @@ Gemessen in L0: 1.87 mA aktiv. Die Datenblattwerte gelten mit allen Pins als Aus
 - Exakte Ursache des Faktors 1.575 (B1); direkte Messung der Sortierdauer.
 - Ob LED-Strom des LPC804 im Messpfad liegt (B3); Prüfidee: Messung mit/ohne LED-Aufruf.
 - Ob am Netz VDD_LPC804 weitere Lasten aktiv sind: Das Schema nennt „Dummy loads so simulate varying current consumption“ im LPC804-Bereich; deren Zustand ist aus dem Schema-Text nicht ablesbar.
-- tinyK22: Aufbau, T0, Verhalten HSRUN → STOP (im K22 Reference Manual prüfen).
+- tinyK22: Stromwerte RUN/WAIT/STOP/VLPS aus Datenblatt K22P121M120SF7 noch nachtragen; passendes RM (SF7RM) fehlt (B9).
 
 ## 7. Nächste Messungen (geplant)
 
@@ -217,3 +227,7 @@ Gemessen in L0: 1.87 mA aktiv. Die Datenblattwerte gelten mit allen Pins als Aus
 | L3 | WKT + Sleep-Modus in Phase B | Strom in Phase B deutlich tiefer |
 | L4 | Compiler -Os (nach Fix B2) | Sortierphase kürzer |
 | T0 | tinyK22 Baseline | Referenz |
+| T1 | Release-Build (`-Os`), sonst wie T0 | Sortierphase (~17 ms) kürzer, kleiner Effekt, da Warten dominiert (B8) |
+| T2 | RUN 80 MHz statt HSRUN 120 MHz (`BOARD_BootClockRUN()`) | Voraussetzung für Low-Power (B9); Strom beim aktiven Warten tiefer, Fensterdauer gleich |
+| T3 | 500 ms Warten in WAIT + LPTMR statt aktivem Warten | Strom in Phase B tiefer (Core-Takt aus) |
+| T4 | STOP (bzw. VLPS) + LPTMR statt WAIT, inkl. PEE-Rückschaltung | Strom in Phase B nochmals deutlich tiefer |
