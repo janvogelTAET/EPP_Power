@@ -18,20 +18,22 @@ DATA = [
     ("T08",  "500 ms in VLPS statt WAIT",                 3.518, "Jan"),
     ("T09",  "VLPS + -Os",                                2.462, "Jan"),
     ("T12", "LPTMR am LPO, Quarz im Schlaf aus",         1.993, "Jan"),
-    ("T15", "gleiche Firmware wie T12",               1.233, "Felix"),
+    ("T15", "Bezug: Firmware wie T12, zweite Messreihe", 1.233, "Bezug"),
     ("T18", "Marker-Wartezeiten in WAIT",                1.150, "Felix"),
     ("T17", "1.8 V statt 3.3 V (korr.)",                 0.726, "Felix"),
     ("T19", "1.8 V + Marker in WAIT (korr.)",            0.685, "Felix"),
 ]
 
-COLORS = {"Jan": "#257de0", "Felix": "#f47230"}  # Kategorien-Slots 1/2, validiert
+COLORS = {"Jan": "#257de0", "Felix": "#257de0", "Bezug": "#9a9a9a"}  # eine Farbe; T15 grau (nur Bezugspunkt)
 TEXT, TEXT2, GRID = "#1f1f1f", "#5c5c5c", "#e6e6e6"
 
 labels = [f"{i}  {d}" for i, d, _, _ in DATA]
+FOLIE = "--folie" in sys.argv  # Fassung fuer die Praesentation: kleinere Flaeche, Schrift relativ groesser
+if FOLIE:  # kuerzeres Label, sonst wird die Folien-Grafik rechts abgeschnitten
+    labels = [("T15  Bezug: wie T12" if l.startswith("T15") else l) for l in labels]
 values = [v for _, _, v, _ in DATA]
 colors = [COLORS[a] for *_, a in DATA]
 
-FOLIE = "--folie" in sys.argv  # Fassung fuer die Praesentation: kleinere Flaeche, Schrift relativ groesser
 fig, ax = plt.subplots(figsize=tuple(x / (1.45 if FOLIE else 1) for x in (7, 3.9)), dpi=250)
 y = range(len(DATA))[::-1]
 # Punktdiagramm statt Balken: auf log-Achse hat eine Balkenlaenge keine Bedeutung
@@ -40,6 +42,9 @@ ax.set_xscale("log")
 ax.set_xlim(0.4, 120)
 ax.set_yticks(list(y))
 ax.set_yticklabels(labels, fontsize=8.5, color=TEXT)
+for t, (*_, a) in zip(ax.get_yticklabels(), DATA):
+    if a == "Bezug":
+        t.set_color(TEXT2)
 for yi, v in zip(y, values):
     ax.text(v * (1.2 if FOLIE else 1.12), yi, f"{v:.3g} mJ", va="center", fontsize=8, color=TEXT)
 ax.set_xlabel("Energie pro workerJob [mJ], logarithmisch", fontsize=9, color=TEXT2)
@@ -55,9 +60,6 @@ ax.set_xticks(ticks)
 ax.set_xticklabels([f"{t:g}" for t in ticks])
 ax.xaxis.set_minor_formatter(matplotlib.ticker.NullFormatter())
 ax.tick_params(axis="y", length=0)
-handles = [plt.Line2D([], [], marker="o", linestyle="", markersize=8, color=c) for c in COLORS.values()]
-ax.legend(handles, ["Aufbau Jan", "Aufbau Felix"] if FOLIE else ["Aufbau Jan (Board + MCU-Link)", "Aufbau Felix (Board + MCU-Link)"],
-          fontsize=8, frameon=False, loc="lower right")
 fig.tight_layout()
 out = pathlib.Path(__file__).with_name("tinyk22_energie" + ("_folie" if FOLIE else "") + ".png")
 fig.savefig(out)
