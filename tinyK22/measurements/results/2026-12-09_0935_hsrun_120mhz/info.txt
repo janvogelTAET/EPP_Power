@@ -1,0 +1,5 @@
+﻿Datum:       2026-12-09 09:35
+Git-Commit:  84f9f28 (mit lokalen Aenderungen in src/)
+Takt:        #define PL_CONFIG_CLOCK          PL_CLOCK_HSRUN_120_MHZ /* select clock configuration */
+LinkServer:  LinkServer v26.9.130 [Build 130] [2026-09-21 16:36:12]
+Messdauer:   10 s

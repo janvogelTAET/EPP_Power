@@ -34,9 +34,14 @@ frischen Klonen die beiden Ordner aus `epp-template-projects.zip` in
 
 ## Messen (Windows)
 
+LinkServer **v26.9.130** verwenden, v1.6.133 kennt `measure` nicht:
+
 ```
-& "C:\nxp\LinkServer_1.6.133\LinkServer.exe" measure report -s current -t 6.0 -v auto -i 1.5
+& "C:\NXP\LinkServer_26.9.130\LinkServer.exe" measure report -s current -t 10 -v auto -i 2
 ```
+
+tinyK22: Aufbau, Ablauf (bauen, flashen, messen), Skripte und Resultate stehen im
+Laborjournal [`tinyK22/measurements/README.md`](tinyK22/measurements/README.md).
 
 ## Anpassungen gegenüber der Vorlage
 
