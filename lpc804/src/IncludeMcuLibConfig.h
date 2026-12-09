@@ -69,9 +69,11 @@
 /* -----------------------------------------------------*/
 /* McuWait */
 /* LPC804 is not able to execute a NOP in a single CPU cycle by default */
-#if 0
-  #define McuWait_CONFIG_NOF_CYCLES_FOR_NOP_MUL   (6)
-  #define McuWait_CONFIG_NOF_CYCLES_FOR_NOP_DIV   (10)
+/* 1: Korrektur an (ohne: Faktor 1.575 zu lang, Messprotokoll B1). 6/10 (Vorlage) gemessen: 0.948 zu kurz (L03).
+ * 7/11 = 1/1.571, abgeglichen an der 3-s-Pause von L01 (L03b). */
+#if 1
+  #define McuWait_CONFIG_NOF_CYCLES_FOR_NOP_MUL   (7)
+  #define McuWait_CONFIG_NOF_CYCLES_FOR_NOP_DIV   (11)
 #endif
 /* -----------------------------------------------------*/
 /* McuRdiMon */

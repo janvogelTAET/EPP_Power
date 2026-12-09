@@ -70,7 +70,8 @@ Grafik erzeugt mit `python docs/plot_tinyk22.py` aus den Werten von Abschnitt 4.
 |---|---|---|---|
 | L01 | Original, 3.29 V | 6.056 mJ | – |
 | L02 | Vdd 1.8 V | 2.777 mJ | −54 % |
-| L03 | 500 ms schlafen, WKT weckt (Sleep-Modus) | gebaut, nicht gemessen | – |
+| L03b | Wartezeiten korrigiert (NOP-Faktor 7/11, B1) | 1.981 mJ | −29 % zu L02 |
+| L04 | 500 ms schlafen, WKT weckt (Sleep-Modus) | gebaut, nicht gemessen | – |
 
 Offen: Timing-Fehler der Warteschleife (B1, Faktor 1.58), Release-Build effektiv `-O0` (B2), Deep-sleep/Power-down (Abschnitt 7).
 
@@ -79,7 +80,7 @@ Offen: Timing-Fehler der Warteschleife (B1, Faktor 1.58), Release-Build effektiv
 - Teamnamen oben eintragen.
 - Fotos des Messaufbaus (tinyK22 und LPC804 am MCU-Link) und Screenshots (z. B. LinkServer-Stromverlauf eines Fensters) ergänzen; die Folien verlangen „Notizen, Screenshots, Fotos“ (Teil 1, Folie 8).
 - T01: Aufbau (welcher MCU-Link) bestätigen.
-- LPC804 messen (L03 ff.) oder ausdrücklich als nicht abgeschlossen ausweisen.
+- LPC804 messen (L04 ff.) oder ausdrücklich als nicht abgeschlossen ausweisen.
 - Laborjournal als PDF exportieren; Präsentation (10 min + 5 min Fragen) nach den Kriterien Technik, Resultate, Kompetenz, Überzeugungskraft, Reflexion, Präsentationstechnik (Teil 1, Folie 8).
 
 ---
@@ -166,6 +167,8 @@ Fazit: Die Summary-Energie skaliert mit der Gesamtdauer (inklusive Pausen ohne S
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | L01 | 08.12.2026 | Felix | LPC804 | Baseline, Originalcode | Debug, -O0 | 15 MHz | 3.29 V | 3 | 986.0 | 1.865 | **6.056** | – | `lpc804/measurements/L01.bin.zip` (CSV lokal erzeugen) |
 | L02 | 08.12.2026 | Felix | LPC804 | Vdd 1.8 V (J9 In an J10 1V8-Pin), Code/Build wie L01 | Debug, -O0 | 15 MHz | 1.81 V | 2 | 985.8 | 1.559 | **2.777** | **−54.1 %** | `lpc804/measurements/L02.bin.zip` (CSV lokal erzeugen) |
+| L03 | 09.12.2026 | Felix | LPC804 | NOP-Korrektur der Warteschleife an, Faktor 6/10 aus der Vorlage (`lpc804/src/IncludeMcuLibConfig.h:71-77`), sonst wie L02 | Debug, -O0 | 15 MHz | 1.81 V | 5 | 670.4 | 1.570 | 1.901 | Wartezeiten 0.948 × zu kurz, **nicht verwendet** | `lpc804/measurements/L03.bin.zip` |
+| L03b | 09.12.2026 | Felix | LPC804 | wie L03, Faktor 7/11 statt 6/10 | Debug, -O0 | 15 MHz | 1.80 V | 4 | 700.4 | 1.569 | **1.981** | **−28.7 % zu L02** | `lpc804/measurements/L03b.bin.zip` |
 | T01 | 08.12.2026 | Felix | tinyK22 | Baseline, Originalcode | debug, -O0 | 120 MHz (HSRUN) | 3.28 V | 6 | 519.9 | 32.11 | **54.75** | – | `tinyK22/measurements/T01.bin.zip` (CSV lokal erzeugen) |
 | T02 | 09.12.2026 | Jan | tinyK22 | Baseline, Originalcode (Takt-Schalter auf HSRUN) | debug, -O0 | 120 MHz (HSRUN) | 3.31 V | 4 | 519.9 | 32.42 | **55.71** | – | `tinyK22/measurements/T02.bin.zip` (CSV lokal erzeugen) |
 | T03 | 09.12.2026 | Jan | tinyK22 | Release-Build (`cmake --preset release`), sonst wie T02 | release, -Os | 120 MHz (HSRUN) | 3.31 V | 5 | 509.6 | 31.31 | **52.76** | **−5.3 %** | `tinyK22/measurements/T03.bin.zip` (CSV lokal erzeugen) |
@@ -189,6 +192,8 @@ Fazit: Die Summary-Energie skaliert mit der Gesamtdauer (inklusive Pausen ohne S
 
 L01 Einzelwerte (`analyze_windows.sh`): 6.059 / 6.054 / 6.056 mJ, Dauer 986.2 / 985.9 / 986.0 ms. Streuung ±0.05 %.
 L02 Einzelwerte: 2.777 / 2.777 mJ, Dauer 985.9 / 985.6 ms, Pause 4.724 s.
+L03 Einzelwerte: 1.901 / 1.902 / 1.901 / 1.901 / 1.900 mJ, Dauer 670.4 / 670.7 / 670.4 / 670.4 / 670.1 ms. Fensterabstand 3.513 s, Pause 3.513 − 0.670 = 2.843 s statt 3.000 s → Faktor 0.948 (vorhergesagt aus B1: 1.575 × 6/10 = 0.945). Wartezeiten zu kurz, darum Faktor nachgestellt (L03b).
+L03b Einzelwerte: 1.981 / 1.982 / 1.982 / 1.981 mJ, Dauer 700.5 / 700.5 / 700.5 / 700.1 ms. Fensterabstand 3.722 s, Pause 3.022 s → Faktor 1.007 (vorhergesagt 1.575 × 7/11 = 1.002). Fenster: 503 ms × 1.007 = 507 ms Warten + 194 ms Sortieren = 701 ms (Sortieranteil wie in B1 abgeleitet). Strom unverändert (1.569 gegen 1.559 mA in L02): die Ersparnis kommt allein aus der kürzeren, jetzt korrekten Wartezeit.
 
 T01 Einzelwerte: 54.730 / 55.421 / 54.926 / 54.734 / 53.695 / 54.976 mJ (Streuung −1.9 % / +1.2 % um den Mittelwert), Dauer 520.3 ms (Fenster 5: 518.1 ms), Pausen 3.004 s (vor Fenster 5: 2.104 s). Fenster 5 weicht ab, Ursache unbekannt; Mittel ohne Fenster 5: 54.957 mJ (+0.4 %). Verwendet wird der Mittelwert über alle 6 Fenster. Die grössere Streuung als beim LPC804 passt zum 350-mA-Bereich (oberhalb 1.5 mA: 20 µA Auflösung, 5 % Genauigkeit statt 1 %, UM11673 Tab. 3).
 T02 Einzelwerte: 56.458 / 56.120 / 55.426 / 54.850 mJ (Streuung −1.6 % / +1.3 %), Dauer 520.6 / 520.3 / 520.3 / 518.3 ms, Pausen 3.004 / 3.005 / **2.105** s. Gegenüber T01 (anderes Board) +1.8 %.
@@ -262,6 +267,8 @@ Die Richtung (zu langsam) ist damit belegt. Mit aktivierter Korrektur wäre der 
 
 **Konsequenz:** Die Baseline wartet effektiv ~790 ms statt 500 ms. Ein Ersatz durch einen Hardware-Timer (WKT) verkürzt das Fenster also aus zwei Gründen: korrektes Timing und Schlaf statt aktivem Warten. Im Bericht beides getrennt ausweisen, z. B. mit einer Zwischenmessung „nur Timing korrigiert“.
 
+**Nachtrag 09.12.2026 (L03, L03b):** Bestätigt. Mit der Korrektur der Vorlage (6/10) sind alle Wartezeiten 0.948 × zu kurz, mit 7/11 stimmen sie auf 0.7 % (Pause 3.022 s). Ab L03b ist das die Bezugsmessung für die LPC804-Schritte.
+
 ### B2: Release-Build des LPC804 ist effektiv auch -O0
 
 - `CMakeLists.txt:98` setzt `-O0` per `add_compile_options` für alle Build-Typen.
@@ -316,7 +323,7 @@ Die Richtung (zu langsam) ist damit belegt. Mit aktivierter Korrektur wäre der 
 | Power-down | | 6 µA |
 | Deep power-down | | 0.15 µA |
 
-Gemessen in L01: 1.87 mA aktiv. Die Datenblattwerte gelten mit allen Pins als Ausgang low, ohne Pull-ups und ohne aktive Peripherie (Fussnoten 3-6), sind also nicht direkt vergleichbar. Für die Planung von L03: Sleep halbiert den Strom in der Wartephase nur etwa, Deep-sleep/Power-down liegen um Grössenordnungen tiefer.
+Gemessen in L01: 1.87 mA aktiv. Die Datenblattwerte gelten mit allen Pins als Ausgang low, ohne Pull-ups und ohne aktive Peripherie (Fussnoten 3-6), sind also nicht direkt vergleichbar. Für die Planung von L04: Sleep halbiert den Strom in der Wartephase nur etwa, Deep-sleep/Power-down liegen um Grössenordnungen tiefer.
 
 ### B8: tinyK22 Baseline: Timing korrekt, Wartezeit dominiert
 
@@ -396,8 +403,8 @@ Gemessen in L01: 1.87 mA aktiv. Die Datenblattwerte gelten mit allen Pins als Au
 |---|---|---|
 | L02 | Vdd 1.8 V statt 3.3 V (nur Kabel an J9 In umstecken) | Leistung sinkt, P_dyn ~ U² |
 | L2 | Nur Timing korrigiert: NOP-Korrektur in `IncludeMcuLibConfig.h:72` aktivieren (`#if 0` → `#if 1`), sonst nichts | Wartezeiten näher an nominal, Fenster kürzer als 986 ms; Energie sinkt ohne Low-Power |
-| L03 | WKT + Sleep-Modus in Phase B | Strom in Phase B deutlich tiefer |
-| L03 | **Stand 09.12.2026: gebaut, noch nicht gemessen.** 500 ms im Job per `LP_SleepMs(500)` im Modus Sleep statt `McuWait_WaitOSms(500)` (`LP_CONFIG_SLEEP_IN_JOB 1` in `lpc804/src/LowPower.h`), Wecken per WKT mit LPOsc 1 MHz ±3 % (Datenblatt LPC804 Tab. 17, Fig. 14); LPOsc in `LP_InitWkt()` eingeschaltet (`POWER_DisablePD(kPDRUNCFG_PD_LPOSC)`), WKT-ISR startet den Timer nicht mehr neu, Prüfen/Einschlafen mit gesperrten Interrupts. Debug-Build (-O0, wie L01/L02), Disassembly: `bl LP_SleepMs` statt `McuWait_Waitms(500)`. Vdd 1.8 V, Vergleich mit L02. Danach L03b Deep-sleep, L03c Power-down (nur `LP_LOW_POWER_MODE` ändern) | Wartephase: Sleep laut Datenblatt Tab. 12 ca. 0.6 mA statt ca. 1.3 mA aktiv, Fenster ca. 290 ms kürzer, weil der WKT genau 500 ms misst statt ca. 790 ms (B1) |
+| L04 | WKT + Sleep-Modus in Phase B | Strom in Phase B deutlich tiefer |
+| L04 | **Stand 09.12.2026: gebaut, noch nicht gemessen.** 500 ms im Job per `LP_SleepMs(500)` im Modus Sleep statt `McuWait_WaitOSms(500)` (`LP_CONFIG_SLEEP_IN_JOB 1` in `lpc804/src/LowPower.h`), Wecken per WKT mit LPOsc 1 MHz ±3 % (Datenblatt LPC804 Tab. 17, Fig. 14); LPOsc in `LP_InitWkt()` eingeschaltet (`POWER_DisablePD(kPDRUNCFG_PD_LPOSC)`), WKT-ISR startet den Timer nicht mehr neu, Prüfen/Einschlafen mit gesperrten Interrupts. Debug-Build (-O0, wie L01/L02), Disassembly: `bl LP_SleepMs` statt `McuWait_Waitms(500)`. Vdd 1.8 V, Vergleich mit L03b. Danach L05 Deep-sleep, L06 Power-down (nur `LP_LOW_POWER_MODE` ändern) | Wartephase: Sleep laut Datenblatt Tab. 12 ca. 0.6 mA statt ca. 1.3 mA aktiv, Fenster ca. 290 ms kürzer, weil der WKT genau 500 ms misst statt ca. 790 ms (B1) |
 | L4 | Compiler -Os (nach Fix B2) | Sortierphase kürzer |
 | T01 | tinyK22 Baseline | Referenz |
 | T1 | Release-Build (`-Os`), danach `EPP_OPT=-O2/-O3` (B10); je bei HSRUN 120 MHz und VLPR 4 MHz | Sortierphase (~17 ms) kürzer, kleiner Effekt, da Warten dominiert (B8) |

@@ -22,9 +22,9 @@
   #define LP_LOW_POWER_MODE   LP_MODE_POWER_DOWN
 #endif
 
-/* 1: workerJob schlaeft die 500 ms in LP_LOW_POWER_MODE, WKT (LPOsc 1 MHz, +-3 %) weckt (LP_SleepMs, L03).
+/* 1: workerJob schlaeft die 500 ms in LP_LOW_POWER_MODE, WKT (LPOsc 1 MHz, +-3 %) weckt (LP_SleepMs, L04).
  * 0: Originalverhalten, 500 ms aktives Warten (McuWait, Faktor ~1.58 zu lang, B1). */
-#define LP_CONFIG_SLEEP_IN_JOB  (1)
+#define LP_CONFIG_SLEEP_IN_JOB  (0)
 
 #if LP_CONFIG_SLEEP_IN_JOB
 #include <stdint.h>

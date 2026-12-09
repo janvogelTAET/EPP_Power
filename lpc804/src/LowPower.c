@@ -75,7 +75,9 @@ static void pint_intr_callback(pint_pin_int_t pintr, uint32_t pmatch_status) {
 void LP_InitWkt(void) {
    wkt_config_t wktConfig;
 
+#if LP_CONFIG_SLEEP_IN_JOB
     POWER_DisablePD(kPDRUNCFG_PD_LPOSC); /* LPOsc (1 MHz) einschalten, Takt fuer den WKT (Datenblatt Fig. 14) */
+#endif
     POWER_EnableLPO(true);
     /*POWER_EnableLPOInDpdMode(true);*/
 

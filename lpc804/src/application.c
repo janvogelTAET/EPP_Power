@@ -52,7 +52,7 @@ static void workerJob(void) {
     selectionSort(arr, sizeof(arr)/sizeof(arr[0]));
   }
 #if PL_CONFIG_USE_LOW_POWER && LP_CONFIG_SLEEP_IN_JOB
-  LP_SleepMs(500); /* schlafen statt aktiv warten, WKT weckt (L03) */
+  LP_SleepMs(500); /* schlafen statt aktiv warten, WKT weckt (L04) */
 #else
   McuWait_WaitOSms(500);
 #endif

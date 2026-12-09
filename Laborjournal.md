@@ -74,10 +74,13 @@ Bei 1.8 V beendet der MCU-Link das Trigger-Fenster ca. 1 ms zu früh, genau beim
 |---|---|---|---|
 | L01 | Original, 3.29 V | 6.056 mJ | – |
 | L02 | Versorgung 1.8 V | 2.777 mJ | −54 % |
+| L03b | Wartezeiten korrigiert | 1.981 mJ | −29 % |
 
 Auch beim LPC804 speist VDD einen internen Regler: Der Strom sinkt nur um 16 %, die Energie wegen der tieferen Spannung um 54 %.
 
-<!-- TODO: LPC804 L03 (500 ms schlafen, WKT weckt) ist gebaut, aber nicht gemessen. Entweder messen und hier eintragen oder den nächsten Satz stehen lassen. -->
+Die Warteschleife des LPC804 zählt NOP-Befehle; ohne Korrektur dauert jedes Warten 1.575 × zu lange (500 ms → 790 ms). Die Korrektur der Vorlage (Faktor 6/10) machte die Wartezeiten 5 % zu kurz (L03), darum Faktor 7/11: Die 3-s-Pause dauert jetzt 3.02 s. Der Strom bleibt gleich, die Ersparnis kommt allein aus der korrekten Wartezeit. Damit erfüllt der LPC804 die geforderte Funktion (500 ms), und die folgenden Schritte vergleichen gegen diesen Stand.
+
+<!-- TODO: L04 ff. (Sleep, Deep-sleep, Power-down, -Os) eintragen, sobald gemessen. -->
 Nächster Schritt wäre wie beim tinyK22 das Schlafen während der 500 ms (Wecken mit dem Self-Wake-up-Timer, Code vorbereitet), danach der Release-Build.
 
 ## 5. Gleiche Funktion
@@ -85,7 +88,7 @@ Nächster Schritt wäre wie beim tinyK22 das Schlafen während der 500 ms (Wecke
 | Prüfpunkt | Wie geprüft |
 |---|---|
 | 500 × Sortieren läuft | Maschinencode: Schleife mit 500 Aufrufen bleibt in jedem Build erhalten; Sortierphase im Stromverlauf sichtbar |
-| 500 ms Wartezeit | Fensterdauer jeder Messung (tinyK22 513–529 ms je nach Build; Abweichungen kommen vom Takt des Weck-Timers, beobachtet bis ca. 1.5 %) |
+| 500 ms Wartezeit | Fensterdauer jeder Messung (tinyK22 513–529 ms je nach Build; Abweichungen kommen vom Takt des Weck-Timers, beobachtet bis ca. 1.5 %); LPC804 ab L03b: 3-s-Pause dauert 3.02 s |
 | LED-Marker je 1 ms | Stromstufe der LED im Verlauf sichtbar, Marker in WAIT weiterhin 1.0 ms |
 | LED bei 1.8 V | leuchtet schwächer, Blinken sichtbar (Sichtprüfung) |
 | Ablauf | Fenster in regelmässigem Abstand von 3.53 s, also kein Neustart und kein Hängenbleiben |
@@ -109,6 +112,8 @@ Energie pro Job, Mittel über die Fenster. Vdd 3.3 V, wenn nicht anders angegebe
 |---|---|---|---|
 | L01 | Felix | LPC804 Original, Debug, 15 MHz | 6.056 |
 | L02 | Felix | LPC804 1.8 V | 2.777 |
+| L03 | Felix | Wartezeiten korrigiert, Faktor 6/10 (5 % zu kurz, verworfen) | 1.901 |
+| L03b | Felix | Wartezeiten korrigiert, Faktor 7/11 | 1.981 |
 | T01 | Felix | tinyK22 Original, Debug, 120 MHz | 54.75 |
 | T02 | Jan | tinyK22 Original (Wiederholung, anderes Board) | 55.71 |
 | T03 | Jan | Release `-Os` | 52.76 |
