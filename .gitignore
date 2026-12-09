@@ -26,8 +26,8 @@ Thumbs.db
 desktop.ini
 *~
 
-# Mess-CSV: gross, jederzeit aus .bin.zip erzeugbar
-**/measurements/*.csv
+# Mess-CSV: werden mitversioniert, damit alle Messungen ohne LinkServer ansehbar sind (aus .bin.zip erzeugt)
+
 
 # Lokale Claude-Arbeitsregeln (nicht im Team-Repo)
 CLAUDE.md
