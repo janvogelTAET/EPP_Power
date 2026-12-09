@@ -35,7 +35,7 @@ pre { font-size: 8pt; white-space: pre-wrap; break-inside: avoid; margin-left: 1
 figure { margin: 10pt 0 12pt; break-inside: avoid; }
 figure img { width: 100%; display: block; }
 figure.pair { display: flex; flex-wrap: wrap; gap: 8pt; }
-figure.pair img { width: auto; height: 50mm; }
+figure.pair img { width: 55mm; height: 55mm; }
 figcaption { flex-basis: 100%; font-size: 8.5pt; line-height: 1.3; color: #555; margin-top: 4pt; }
 @page wide { size: A4 landscape; margin: 12mm; }
 table.wide { page: wide; font-size: 7pt; }
