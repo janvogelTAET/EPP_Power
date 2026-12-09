@@ -59,6 +59,7 @@ tinyK22: ausführliche Aufbau- und Ablaufnotizen sowie die Skripte `flash.ps1`/`
 | Datei | Inhalt |
 |---|---|
 | `Laborjournal.md` / `.pdf` | **Abgabe-Fassung** des Laborjournals (kurz, beide Boards); PDF mit `python docs/build_pdf.py` |
+| `Praesentation.pdf` | **Abgabe-Präsentation** (9 Folien, 16:9); Quelle `docs/praesentation.html`, PDF mit `python docs/build_praesentation.py`, Folien-Grafiken mit `python docs/plot_*.py --folie` |
 | `Messprotokoll.md` | Ausführliches Protokoll (beide Boards): Messaufbau, alle Messungen mit Einzelwerten, Befunde mit Belegen. Neue Messungen hier eintragen |
 | `tinyK22/measurements/README.md`, `flash.ps1`, `measure.ps1`, `results/` | tinyK22: Aufbau- und Ablaufnotizen und Skripte von Jan (Resultate zusätzlich in `Messprotokoll.md`, Abschnitt 4) |
 | `epp.ps1`, `analyze_windows.sh` | Flashen/Messen/Auswerten, Energie pro Trigger-Fenster |

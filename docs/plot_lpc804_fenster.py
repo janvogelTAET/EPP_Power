@@ -2,6 +2,7 @@
 # Quelle: lpc804/measurements/<ID>.csv (aus .bin.zip mit epp.ps1 analyze lpc804 <ID>). Aufruf: python docs/plot_lpc804_fenster.py
 import csv
 import pathlib
+import sys
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
@@ -28,7 +29,8 @@ def window(csv_path, n=1):
     return [t - w[0][0] for t, _ in w], [i for _, i in w]
 
 
-fig, ax = plt.subplots(figsize=(7, 3.2), dpi=250)
+FOLIE = "--folie" in sys.argv  # Fassung fuer die Praesentation: kleinere Flaeche, Schrift relativ groesser
+fig, ax = plt.subplots(figsize=tuple(x / (1.45 if FOLIE else 1) for x in (7, 3.2)), dpi=250)
 for sid, label, color, (lx, ly) in SERIES:
     t, i = window(ROOT / "lpc804" / "measurements" / f"{sid}.csv")
     ax.plot(t, i, color=color, linewidth=0.8, label=label)
@@ -47,6 +49,6 @@ for s in ("left", "bottom"):
 ax.tick_params(colors=TEXT2, labelsize=8)
 ax.legend(fontsize=8, frameon=False, loc="center", bbox_to_anchor=(0.6, 0.40))
 fig.tight_layout()
-out = pathlib.Path(__file__).with_name("lpc804_fenster.png")
+out = pathlib.Path(__file__).with_name("lpc804_fenster" + ("_folie" if FOLIE else "") + ".png")
 fig.savefig(out)
 print(out)

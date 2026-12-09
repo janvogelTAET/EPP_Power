@@ -114,7 +114,7 @@ Nicht gemessen: Power-down statt Deep-sleep; er kann höchstens die 131 µJ des 
 6. **Hypothesen einzeln testen.** So wurden plausible Vermutungen widerlegt, z. B. „der Flash bremst das Sortieren“ (T16).
 7. **Ein RTOS schläft nur, wenn man es lässt.** Der Idle Task dreht ohne Hook leer (39.6 mJ). Mit Tickless Idle und VLPS erreicht FreeRTOS fast den bare-metal-Wert, bleibt aber 15 % darüber (T24 gegen T12).
 
-Bewusste Grenzen: Der höhere Schlafstrom von Jans Aufbau (ca. 0.44 mA mehr) ist nicht zugeordnet; er liegt nicht am K22 (Messung mit K22 im tiefsten Modus VLLS0, T13). Beim LPC804 sind die Low-Power-Modi noch nicht gemessen.
+Bewusste Grenzen: Der höhere Schlafstrom von Jans Aufbau (ca. 0.44 mA mehr) ist nicht zugeordnet; er liegt nicht am K22 (Messung mit K22 im tiefsten Modus VLLS0, T13). Beim LPC804 ist Power-down nicht gemessen, und die Ursache des zu frühen Fensterendes bei Deep-sleep ist offen (Messprotokoll B15).
 
 ## Anhang: alle Messungen
 
