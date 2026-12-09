@@ -214,6 +214,14 @@ Gemessen in L0: 1.87 mA aktiv. Die Datenblattwerte gelten mit allen Pins als Aus
 - LPTMR läuft im STOP am LPO 1 kHz; Periode = `LPO_CLK_FREQ * t − 1` (SDK-Demo `power_mode_switch.c:207`).
 - Hinweis: Das Reference Manual in `Embedded_Power/Datenblaetter/K22P121M120SF5RM.pdf` gilt für MK22FX512/FN1M0 (Titelseite) und enthält kein HSRUN; für den MK22FN512 bräuchte es das RM K22P121M120SF7RM (nicht vorhanden).
 
+### B10: tinyK22 Compiler-Optimierung: Release = -Os, Schalter EPP_OPT
+
+- Preset `release` setzt `-Os` (`tinyK22/cmake/flags.cmake:73`), kein `-flto`. CMake stellt eigene `-O3` voran; in der Kompilierzeile von `application.c` (`build/release/build.ninja`) steht `-Os` zuletzt, bei GCC gilt die letzte `-O`-Option. Anders als beim LPC804 (B2) wird das Release-Profil nicht überschrieben.
+- Schalter `EPP_OPT` (`tinyK22/CMakeLists.txt`, nach den globalen `add_compile_options`): `cmake --preset release -DEPP_OPT=-O3` hängt die Stufe zuletzt an (geprüft: `application.c` … `-Os -O3`, `SelectionSort.c` `-O3`). Leer = Preset-Stufe. Der Wert bleibt im CMake-Cache; die Konfigurationsausgabe zeigt `EPP_OPT: '…'`, zurücksetzen mit `-DEPP_OPT=`. Im Journal je Messung die effektive Stufe angeben.
+- Funktion unverändert (Disassembly `arm-none-eabi-objdump -d`): bei `-Os` und `-O3` bleibt die Schleife `mov.w r5, #500` → `bl selectionSort` → `subs/bne` erhalten, ebenso `McuWait_Waitms(500)` und `(3000)`. Code-Grösse m_text: debug 9804 B, -Os 4260 B, -O2 4456 B, -O3 4428 B.
+- Timing bleibt korrekt, da McuWait mit dem Zyklenzähler und `SystemCoreClock` rechnet (B5).
+- Achtung Flashen: `tinyK22/measurements/flash.jlink` lädt fest `build\debug\epp-tinyK22.hex`. Für Release `epp.ps1 flash tinyk22 release` (lädt `build\release\epp-tinyK22.s19`).
+
 ## 6. Offene Punkte (nicht belegt)
 
 - tinyK22: Abweichendes Fenster 5 in T0 (Ursache unbekannt). In JV-T0 (anderes Board) gleiches Muster in Fenster 4: Pause davor 2.105 s statt 3.004 s, Fenster 518.3 statt 520.4 ms. Die Pause ist jeweils genau ca. 0.9 s kürzer, also vermutlich systematisch und kein Zufall. In JV-T2 und JV-T5 nicht beobachtet.
@@ -236,7 +244,7 @@ Gemessen in L0: 1.87 mA aktiv. Die Datenblattwerte gelten mit allen Pins als Aus
 | L3 | WKT + Sleep-Modus in Phase B | Strom in Phase B deutlich tiefer |
 | L4 | Compiler -Os (nach Fix B2) | Sortierphase kürzer |
 | T0 | tinyK22 Baseline | Referenz |
-| T1 | Release-Build (`-Os`), sonst wie T0 | Sortierphase (~17 ms) kürzer, kleiner Effekt, da Warten dominiert (B8) |
+| T1 | Release-Build (`-Os`), danach `EPP_OPT=-O2/-O3` (B10); je bei HSRUN 120 MHz und VLPR 4 MHz | Sortierphase (~17 ms) kürzer, kleiner Effekt, da Warten dominiert (B8) |
 | T2 | RUN 80 MHz statt HSRUN 120 MHz (`PL_CONFIG_CLOCK PL_CLOCK_RUN_80_MHZ`, Code vorhanden seit `84f9f28`) | Voraussetzung für Low-Power (B9); Strom beim aktiven Warten tiefer, Fensterdauer gleich |
 | T3 | 500 ms Warten in WAIT + LPTMR statt aktivem Warten | Strom in Phase B tiefer (Core-Takt aus) |
 | T4 | STOP (bzw. VLPS) + LPTMR statt WAIT, inkl. PEE-Rückschaltung | Strom in Phase B nochmals deutlich tiefer |

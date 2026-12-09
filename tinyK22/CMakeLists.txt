@@ -72,6 +72,15 @@ add_compile_options( # these options are *not* used for sources maintained by th
   -I${SDK_DIR}/devices/MK22F51212/drivers
   -I${SDK_DIR}/devices/MK22F51212/periph20
 )
+
+# EPP: Optimierungsstufe umschaltbar, z. B. cmake --preset release -DEPP_OPT=-O3
+# Leer (Standard) = Stufe des Presets (debug: -O0, release: -Os, cmake/flags.cmake).
+# Wird nach den Preset-Flags angehaengt; bei GCC gilt die letzte -O-Option.
+set(EPP_OPT "" CACHE STRING "Optimierungsstufe fuer Messvarianten (-O0/-O1/-O2/-O3/-Os/-Og), leer = Preset")
+message(STATUS "EPP_OPT: '${EPP_OPT}' (leer = Preset-Stufe; Wert bleibt im CMake-Cache, zuruecksetzen mit -DEPP_OPT=)")
+if(EPP_OPT)
+  add_compile_options(${EPP_OPT})
+endif()
 # **************************************************************
 # add McuLib libraries
 add_subdirectory(${MCULIB_DIR}                      McuLib)
