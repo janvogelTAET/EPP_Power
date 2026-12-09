@@ -75,13 +75,16 @@ Bei 1.8 V beendet der MCU-Link das Trigger-Fenster ca. 1 ms zu früh, genau beim
 | L01 | Original, 3.29 V | 6.056 mJ | – |
 | L02 | Versorgung 1.8 V | 2.777 mJ | −54 % |
 | L03b | Wartezeiten korrigiert | 1.981 mJ | −29 % |
+| L04 | 500 ms im Sleep-Modus, Timer WKT weckt | 1.242 mJ | −37 % |
 
 Auch beim LPC804 speist VDD einen internen Regler: Der Strom sinkt nur um 16 %, die Energie wegen der tieferen Spannung um 54 %.
 
 Die Warteschleife des LPC804 zählt NOP-Befehle; ohne Korrektur dauert jedes Warten 1.575 × zu lange (500 ms → 790 ms). Die Korrektur der Vorlage (Faktor 6/10) machte die Wartezeiten 5 % zu kurz (L03), darum Faktor 7/11: Die 3-s-Pause dauert jetzt 3.02 s. Der Strom bleibt gleich, die Ersparnis kommt allein aus der korrekten Wartezeit. Damit erfüllt der LPC804 die geforderte Funktion (500 ms), und die folgenden Schritte vergleichen gegen diesen Stand.
 
-<!-- TODO: L04 ff. (Sleep, Deep-sleep, Power-down, -Os) eintragen, sobald gemessen. -->
-Nächster Schritt wäre wie beim tinyK22 das Schlafen während der 500 ms (Wecken mit dem Self-Wake-up-Timer, Code vorbereitet), danach der Release-Build.
+L04: Während der 500 ms schläft der Kern, der Self-Wake-up-Timer (WKT, 1-MHz-Low-Power-Oszillator) weckt nach 499.4 ms. Strom in dieser Phase 0.71 statt 1.57 mA.
+
+<!-- TODO: L05 ff. (Deep-sleep, Power-down, -Os) eintragen, sobald gemessen. -->
+Nächste Schritte: tieferer Schlafmodus (Deep-sleep, Power-down), danach der Release-Build.
 
 ## 5. Gleiche Funktion
 
@@ -114,6 +117,7 @@ Energie pro Job, Mittel über die Fenster. Vdd 3.3 V, wenn nicht anders angegebe
 | L02 | Felix | LPC804 1.8 V | 2.777 |
 | L03 | Felix | Wartezeiten korrigiert, Faktor 6/10 (5 % zu kurz, verworfen) | 1.901 |
 | L03b | Felix | Wartezeiten korrigiert, Faktor 7/11 | 1.981 |
+| L04 | Felix | 500 ms im Sleep-Modus, WKT weckt | 1.242 |
 | T01 | Felix | tinyK22 Original, Debug, 120 MHz | 54.75 |
 | T02 | Jan | tinyK22 Original (Wiederholung, anderes Board) | 55.71 |
 | T03 | Jan | Release `-Os` | 52.76 |
