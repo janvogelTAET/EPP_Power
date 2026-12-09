@@ -1,0 +1,14 @@
+﻿INFO: Selected probe #1 5ZSBCCZMVQ3NU (MCU-LINK Pro (r1CF) CMSIS-DAP V3.174)
+Measuring Target current [350mA range] (@ 50000 samples/s) for 10s with periodic report each 2s.
+Target voltage (auto-read): 3.31 V
+[   0.000..   2.000s]:  20.68 mA,  68.48 mW  |  Total: min =  16.41 mA, avg =  20.68 mA, max =  24.79 mA, P =  68.48 mW,  E =  38.04 µWh
+[   2.000..   4.000s]:  20.70 mA,  68.54 mW  |  Total: min =  16.41 mA, avg =  20.69 mA, max =  24.79 mA, P =  68.51 mW,  E =  76.12 µWh
+[   4.000..   6.000s]:  20.59 mA,  68.17 mW  |  Total: min =  16.41 mA, avg =  20.66 mA, max =  24.79 mA, P =  68.39 mW,  E = 113.99 µWh
+[   6.000..   8.000s]:  20.65 mA,  68.37 mW  |  Total: min =  16.41 mA, avg =  20.66 mA, max =  24.86 mA, P =  68.39 mW,  E = 151.97 µWh
+[   8.000..  10.000s]:  20.55 mA,  68.03 mW  |  Total: min =  16.41 mA, avg =  20.63 mA, max =  24.86 mA, P =  68.32 mW,  E = 189.77 µWh
+[  10.000..  12.000s]:  20.61 mA,  68.25 mW  |  Total: min =  16.41 mA, avg =  20.63 mA, max =  24.86 mA, P =  68.31 mW,  E = 198.00 µWh
+Target current [350mA range] duration: 10.434 s (521716 samples)
+  min = 16.41 mA,  avg = 20.63 mA,  max = 24.86 mA
+  min = 54.34 mW,  avg = 68.31 mW,  max = 82.32 mW  (3.31 V)
+  E = 198.00 µWh
+Energy Measurement archive written to C:\git\EPP_Power\tinyK22\measurements\results\2026-12-09_0939_run_80mhz\raw.zip

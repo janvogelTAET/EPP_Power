@@ -1,0 +1,13 @@
+﻿INFO: Selected probe #1 5ZSBCCZMVQ3NU (MCU-LINK Pro (r1CF) CMSIS-DAP V3.174)
+Measuring Target current [350mA range] (@ 50000 samples/s) for 20s with periodic report each 2s.
+Target voltage (auto-read): 3.32 V
+[   0.000..   2.000s]:   1.89 mA,   6.28 mW  |  Total: min = 757.81 µA, avg =   1.89 mA, max =   3.53 mA, P =   6.28 mW,  E =   1.76 µWh
+[   4.000..   6.000s]:   1.89 mA,   6.29 mW  |  Total: min = 757.81 µA, avg =   1.89 mA, max =   4.20 mA, P =   6.28 mW,  E =   3.53 µWh
+[   8.000..  10.000s]:   1.89 mA,   6.27 mW  |  Total: min = 733.76 µA, avg =   1.89 mA, max =   4.20 mA, P =   6.28 mW,  E =   5.29 µWh
+[  12.000..  14.000s]:   1.90 mA,   6.29 mW  |  Total: min = 733.76 µA, avg =   1.89 mA, max =   4.20 mA, P =   6.28 mW,  E =   7.06 µWh
+[  16.000..  18.000s]:   1.89 mA,   6.27 mW  |  Total: min = 733.76 µA, avg =   1.89 mA, max =   4.79 mA, P =   6.28 mW,  E =   8.82 µWh
+Target current [350mA range] duration: 17.269 s (252780 samples)
+  min = 733.76 µA,  avg = 1.89 mA,  max = 4.79 mA
+  min = 2.44 mW,  avg = 6.28 mW,  max = 15.89 mW  (3.32 V)
+  E = 45.73 µWh
+Energy Measurement archive written to C:\git\EPP_Power\tinyK22\measurements\results\2026-12-09_0946_vlpr_4mhz_trig\raw.zip

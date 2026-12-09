@@ -1,0 +1,5 @@
+﻿Datum:       2026-12-09 09:39
+Git-Commit:  f55da54
+Takt:        #define PL_CONFIG_CLOCK          PL_CLOCK_RUN_80_MHZ /* select clock configuration */
+LinkServer:  LinkServer v26.9.130 [Build 130] [2026-09-21 16:36:12]
+Messdauer:   10 s

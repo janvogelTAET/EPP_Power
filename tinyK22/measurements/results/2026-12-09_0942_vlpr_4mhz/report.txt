@@ -1,0 +1,19 @@
+﻿INFO: Selected probe #1 5ZSBCCZMVQ3NU (MCU-LINK Pro (r1CF) CMSIS-DAP V3.174)
+Measuring Target current [350mA range] (@ 50000 samples/s) for 20s with periodic report each 2s.
+Target voltage (auto-read): 3.32 V
+[   0.000..   2.000s]:   1.84 mA,   6.12 mW  |  Total: min = 757.81 µA, avg =   1.84 mA, max =   2.93 mA, P =   6.12 mW,  E =   3.40 µWh
+[   2.000..   4.000s]:   1.87 mA,   6.19 mW  |  Total: min = 733.76 µA, avg =   1.85 mA, max =   3.95 mA, P =   6.16 mW,  E =   6.84 µWh
+[   4.000..   6.000s]:   1.85 mA,   6.13 mW  |  Total: min = 733.76 µA, avg =   1.85 mA, max =   3.95 mA, P =   6.15 mW,  E =  10.25 µWh
+[   6.000..   8.000s]:   1.87 mA,   6.19 mW  |  Total: min = 733.76 µA, avg =   1.86 mA, max =   3.95 mA, P =   6.16 mW,  E =  13.69 µWh
+[   8.000..  10.000s]:   1.85 mA,   6.13 mW  |  Total: min = 733.76 µA, avg =   1.85 mA, max =   3.95 mA, P =   6.15 mW,  E =  17.09 µWh
+[  10.000..  12.000s]:   1.86 mA,   6.18 mW  |  Total: min = 715.70 µA, avg =   1.86 mA, max =   3.95 mA, P =   6.16 mW,  E =  20.53 µWh
+[  12.000..  14.000s]:   1.84 mA,   6.12 mW  |  Total: min = 715.70 µA, avg =   1.85 mA, max =   3.95 mA, P =   6.15 mW,  E =  23.93 µWh
+[  14.000..  16.000s]:   1.86 mA,   6.18 mW  |  Total: min = 715.70 µA, avg =   1.85 mA, max =   3.99 mA, P =   6.16 mW,  E =  27.36 µWh
+[  16.000..  18.000s]:   1.83 mA,   6.09 mW  |  Total: min = 715.70 µA, avg =   1.85 mA, max =   3.99 mA, P =   6.15 mW,  E =  30.74 µWh
+[  18.000..  20.000s]:   1.86 mA,   6.17 mW  |  Total: min = 715.70 µA, avg =   1.85 mA, max =   4.38 mA, P =   6.15 mW,  E =  34.17 µWh
+[  20.000..  22.000s]:   1.85 mA,   6.14 mW  |  Total: min = 715.70 µA, avg =   1.85 mA, max =   4.38 mA, P =   6.15 mW,  E =  35.00 µWh
+Target current [350mA range] duration: 20.483 s (1024128 samples)
+  min = 715.70 µA,  avg = 1.85 mA,  max = 4.38 mA
+  min = 2.38 mW,  avg = 6.15 mW,  max = 14.53 mW  (3.32 V)
+  E = 35.00 µWh
+Energy Measurement archive written to C:\git\EPP_Power\tinyK22\measurements\results\2026-12-09_0942_vlpr_4mhz\raw.zip

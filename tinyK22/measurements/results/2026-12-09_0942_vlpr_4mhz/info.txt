@@ -1,0 +1,5 @@
+﻿Datum:       2026-12-09 09:42
+Git-Commit:  f55da54 (mit lokalen Aenderungen in src/)
+Takt:        #define PL_CONFIG_CLOCK          PL_CLOCK_VLPR_4_MHZ /* select clock configuration */
+LinkServer:  LinkServer v26.9.130 [Build 130] [2026-09-21 16:36:12]
+Messdauer:   20 s

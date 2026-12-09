@@ -49,9 +49,18 @@ Alle Wartezeiten sind Zählschleifen (`McuWait_Waitms`): Die CPU läuft dabei mi
 
 Pin 40–42 liegen in der Reihe am PRG-Ende: 42 = +5V, 41 = +3V3, 40 = GND (Teil 2, Folie 15).
 
+Für Messungen mit Trigger (`measure.ps1 -Trigger`) zusätzlich:
+
+| Kabel | von (tinyK22) | nach (MCU-Link Pro) |
+|---|---|---|
+| Trigger | **Pin 37 (PTE1)** | **J19 Pin 13** „Energy Measurement trigger“ (rote Ader im mitgelieferten J19-Kabel, UM11673 Tabelle 2) |
+
+GND ist über das graue Kabel schon gemeinsam. Gemessen wird dann nur, solange
+PTE1 High ist (`workerJob()` in `src/application.c`: Sortieren **plus 500 ms aktives
+Warten**, ohne die 3 s Warten danach).
+
 Nicht verwendet:
 - **Kein SWD-Kabel** an TGT-SWD (am Board nicht nutzbar). Geflasht wird über PRG-USB.
-- Kein Trigger-Kabel (PTE1/Pin 37 → EM trigger). Gemessen wird durchgehend.
 
 **Während der Messung steckt am tinyK22 kein USB-Kabel.** Sonst versorgt sich der
 K22 über USB (JP1, Teil 5, Folie 66) und die Messung ist falsch.
@@ -80,6 +89,7 @@ K22 über USB (JP1, Teil 5, Folie 66) und die Messung ist falsch.
    ```
    .\measurements\measure.ps1 -Name hsrun_120mhz
    ```
+   Bei VLPR 4 MHz `-Seconds 20`, damit sicher ein ganzer Durchlauf drin ist.
    Ablage in `measurements/results/<Datum>_<Name>/`:
    - `report.txt`: Ausgabe von LinkServer (min/avg/max, Leistung, Energie)
    - `raw.zip`: Rohdaten, 50 000 Samples/s. Wieder ansehen mit
@@ -88,13 +98,14 @@ K22 über USB (JP1, Teil 5, Folie 66) und die Messung ist falsch.
 
 ## 5. Resultate
 
-Messdauer je 10 s, Versorgung 3,31 V über MCU-Link Pro.
+Versorgung 3,31 V über MCU-Link Pro. Die Messdauer ist nicht überall gleich, deshalb
+ist die Energie zum Vergleichen auf 10 s umgerechnet (avg Leistung × 10 s).
 
-| # | Einstellung | avg Strom | avg Leistung | Energie | min / max | Ordner |
-|---|---|---|---|---|---|---|
-| 1 | HSRUN 120 MHz (Basis) | 32,07 mA | 106,0 mW | 307,6 µWh | 27,4 / 36,8 mA | `results/2026-12-09_0935_hsrun_120mhz` |
-| 2 | RUN 80 MHz | | | | | |
-| 3 | VLPR 4 MHz | | | | | |
+| # | Einstellung | avg Strom | avg Leistung | Dauer | Energie gemessen | Energie pro 10 s | min / max | Ordner |
+|---|---|---|---|---|---|---|---|---|
+| 1 | HSRUN 120 MHz (Basis) | 32,07 mA | 106,0 mW | 10,4 s | 307,6 µWh | 294,5 µWh | 27,4 / 36,8 mA | `results/2026-12-09_0935_hsrun_120mhz` |
+| 2 | RUN 80 MHz | 20,63 mA | 68,3 mW | 10,4 s | 198,0 µWh | 189,8 µWh | 16,4 / 24,9 mA | `results/2026-12-09_0939_run_80mhz` |
+| 3 | VLPR 4 MHz | 1,85 mA | 6,15 mW | 20,5 s | 35,0 µWh | 17,1 µWh | 0,72 / 4,38 mA | `results/2026-12-09_0942_vlpr_4mhz` |
 
 ### Plausibilität Basis (Datenblatt `K22P121M120SF7`, Tabelle 6)
 
@@ -107,7 +118,8 @@ Messdauer je 10 s, Versorgung 3,31 V über MCU-Link Pro.
 Der Messwert liegt zwischen beiden Datenblattwerten. Gemessen wird das ganze Board
 inklusive LEDs, deshalb die Spitzen bis ca. 37 mA.
 
-Erwartung laut Datenblatt für die nächsten Schritte: RUN 80 MHz ca. 17–23 mA, VLPR 4 MHz ca. 0,8–1,2 mA.
+Datenblatt-Erwartung für die weiteren Takte: RUN 80 MHz ca. 17–23 mA, VLPR 4 MHz ca. 0,8–1,2 mA
+(Vergleich mit den Messwerten in Abschnitt 6.1).
 
 ## 6. Massnahmen
 
@@ -117,6 +129,47 @@ Statt der generierten Voreinstellung (HSRUN, 120 MHz) wählt `src/main.c` je nac
 `PL_CONFIG_CLOCK` eine der drei Takt-Funktionen aus `board/clock_config.c`
 (`BOARD_BootClockHSRUN`, `BOARD_BootClockRUN`, `BOARD_BootClockVLPR`).
 Die Wartezeiten bleiben gleich lang, weil `McuWait` zur Laufzeit mit `SystemCoreClock` rechnet.
+
+Resultat RUN 80 MHz gegenüber Basis (HSRUN 120 MHz):
+
+| | Basis | 80 MHz | Änderung |
+|---|---|---|---|
+| Strom avg | 32,07 mA | 20,63 mA | −35,7 % |
+| Energie (10 s) | 307,6 µWh | 198,0 µWh | −35,6 % |
+
+Der Takt sinkt um 33 %, der Strom um 36 %: Der Verbrauch ist hier fast nur
+dynamisch und damit etwa proportional zur Taktfrequenz (Teil 3, Gleichung 4:
+P ~ f). Datenblatt RUN 80 MHz: 16,8 mA (Peripherie-Takte aus) bis 22,9 mA (an),
+der Messwert liegt dazwischen.
+
+Energie sinkt hier gleich stark wie der Strom, weil die Anwendung fast nur aktiv
+wartet: Die Laufzeit pro Durchlauf bleibt praktisch gleich (3,5 s Warten), nur das
+Sortieren dauert bei 80 MHz etwas länger.
+
+Resultat VLPR 4 MHz gegenüber Basis:
+
+| | Basis | 4 MHz | Änderung |
+|---|---|---|---|
+| Strom avg | 32,07 mA | 1,85 mA | −94,2 % (Faktor 17) |
+| Leistung avg | 106,0 mW | 6,15 mW | −94,2 % |
+
+Der Takt sinkt um Faktor 30, der Strom nur um Faktor 17. Bei so wenig dynamischem
+Verbrauch fällt der statische Anteil (Leckströme, Board) stärker ins Gewicht.
+
+**Offener Punkt:** Laut Datenblatt braucht der K22 in VLPR 0,76 mA (Peripherie-Takte
+aus) bis 1,2 mA (an). Gemessen sind 1,85 mA im Mittel, der tiefste Wert (0,72 mA)
+liegt dagegen im Datenblatt-Bereich. Die rund 0,6 mA Differenz kommen vermutlich
+vom Board und nicht vom K22 selbst. Mögliche Ursachen, noch nicht untersucht:
+- LEDs (grüne LED bei jedem Durchlauf, Spitzen bis 4,4 mA)
+- Debug-Leitungen zum unversorgten Debug-Chip am PRG-Stecker
+- Pins mit Pull-ups (Teil 5, Folie „Pins“), aktive Oszillatoren
+
+**Energie:** Weil die Anwendung fast nur aktiv wartet, sinkt auch die Energie pro
+Zeit um Faktor 17. Das Sortieren dauert bei 4 MHz zwar rund 30-mal länger, macht
+aber nur einen kleinen Teil des Durchlaufs aus. Würde die CPU zwischen den
+Arbeitsblöcken schlafen statt aktiv warten, sähe das anders aus: Dann wäre schnell
+rechnen und lange schlafen oft sparsamer als langsam rechnen („race to sleep“).
+Das ist die nächste Massnahme (Low-Power-Modi, Teil 5, Folien „ARM Power Modes“ ff.).
 
 ## 7. Stolpersteine
 
