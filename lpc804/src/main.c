@@ -11,7 +11,9 @@
 #include "clock_config.h"
 #include "application.h"
 
-int main(void) {
+/* noinline: ResetISR ist naked (sdk/startup/startup_lpc804.c:283) und hat keinen Stack-Rahmen.
+ * Mit -flto (Release) wuerde main dort hineinkopiert, lokale Variablen laegen dann ueber dem RAM-Ende -> HardFault (Messprotokoll B16). */
+__attribute__((noinline)) int main(void) {
   /* Init board hardware. */
   BOARD_InitBootPins();
   BOARD_InitBootClocks();

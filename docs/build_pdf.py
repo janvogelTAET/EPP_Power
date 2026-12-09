@@ -15,24 +15,32 @@ BROWSERS = [
 ]
 
 CSS = """
-@page { size: A4; margin: 14mm 12mm 16mm 12mm; }
-body { font-family: "Segoe UI", Arial, sans-serif; font-size: 9.5pt; line-height: 1.4; color: #1f1f1f; }
-h1 { font-size: 18pt; margin: 0 0 6pt; }
-h2 { font-size: 13.5pt; margin: 16pt 0 6pt; border-bottom: 1px solid #ccc; padding-bottom: 2pt; break-after: avoid; }
-h3 { font-size: 11pt; margin: 12pt 0 4pt; break-after: avoid; }
-p, li { margin: 3pt 0; }
-table { border-collapse: collapse; width: 100%; margin: 6pt 0 8pt; font-size: 7.5pt; break-inside: auto; }
-th, td { border: 1px solid #c8c8c8; padding: 2pt 3pt; vertical-align: top; text-align: left; overflow-wrap: anywhere; }
-th { background: #f0f0f0; }
+/* Tufte-Stil (Serifenschrift, Buchsatz-Tabellen, Abbildungen mit Unterschrift), aber ohne Randspalte: volle Satzbreite */
+@page { size: A4; margin: 18mm 18mm 20mm 18mm; }
+body { font-family: "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif; font-size: 10pt; line-height: 1.45;
+       color: #111; font-variant-numeric: oldstyle-nums; hyphens: auto; }
+h1 { font-weight: 400; font-size: 22pt; line-height: 1.15; margin: 0 0 4pt; }
+h2 { font-weight: 400; font-style: italic; font-size: 14pt; margin: 18pt 0 4pt; break-after: avoid; }
+h3 { font-weight: 400; font-style: italic; font-size: 11.5pt; margin: 12pt 0 3pt; break-after: avoid; }
+p, li { margin: 4pt 0; }
+ol, ul { padding-left: 16pt; }
+strong { font-weight: 600; }
+table { border-collapse: collapse; width: 100%; margin: 8pt 0 10pt; font-size: 8.5pt; line-height: 1.3;
+        font-variant-numeric: lining-nums tabular-nums; border-top: 1.2px solid #111; border-bottom: 1.2px solid #111; }
+thead th { border-bottom: 0.6px solid #111; font-weight: 600; }
+th, td { padding: 1.8pt 6pt 1.8pt 0; vertical-align: top; text-align: left; }
 tr { break-inside: avoid; }
-code { font-family: Consolas, monospace; font-size: 8pt; background: #f4f4f4; padding: 0 2px; overflow-wrap: anywhere; }
-pre { background: #f4f4f4; padding: 5pt; font-size: 8pt; white-space: pre-wrap; break-inside: avoid; }
-pre code { background: none; padding: 0; }
-img { max-width: 100%; break-inside: avoid; }
-@page wide { size: A4 landscape; margin: 10mm; }
+code { font-family: Consolas, "Courier New", monospace; font-size: 0.85em; }
+pre { font-size: 8pt; white-space: pre-wrap; break-inside: avoid; margin-left: 12pt; }
+figure { margin: 10pt 0 12pt; break-inside: avoid; }
+figure img { width: 100%; display: block; }
+figure.pair { display: flex; flex-wrap: wrap; gap: 8pt; }
+figure.pair img { width: auto; height: 50mm; }
+figcaption { flex-basis: 100%; font-size: 8.5pt; line-height: 1.3; color: #555; margin-top: 4pt; }
+@page wide { size: A4 landscape; margin: 12mm; }
 table.wide { page: wide; font-size: 7pt; }
-table.wide td:nth-child(1), table.wide td:nth-child(2), table.wide td:nth-child(4), table.wide td:nth-child(8), table.wide td:nth-child(10), table.wide td:nth-child(11) { white-space: nowrap; overflow-wrap: normal; }
-hr { border: none; border-top: 1px solid #ddd; margin: 10pt 0; }
+table.wide td:nth-child(1), table.wide td:nth-child(2), table.wide td:nth-child(4), table.wide td:nth-child(8), table.wide td:nth-child(10), table.wide td:nth-child(11) { white-space: nowrap; }
+hr { display: none; }
 """
 
 
@@ -44,6 +52,9 @@ def main() -> None:
         head = m.group(0).split("</thead>")[0]
         return m.group(0).replace("<table>", '<table class="wide">', 1) if head.count("<th") >= 10 else m.group(0)
     body = re.sub(r"<table>.*?</table>", mark_wide, body, flags=re.S)
+    # Bild allein im Absatz -> Abbildung mit Unterschrift (Alt-Text)
+    body = re.sub(r'<p><img alt="([^"]*)" src="([^"]*)" ?/?></p>',
+                  r'<figure><img src="\2" alt="\1"><figcaption>\1</figcaption></figure>', body)
     html = (f'<!DOCTYPE html><html lang="de"><head><meta charset="utf-8">'
             f'<base href="{ROOT.as_uri()}/"><title>Laborjournal EPP Power</title>'
             f"<style>{CSS}</style></head><body>{body}</body></html>")

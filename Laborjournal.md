@@ -26,9 +26,7 @@ Ziel: die Energie der Blinky-Projekte auf tinyK22 (NXP K22FN512) und LPC804 senk
 - Wiederholbarkeit: Streuung der Fenster einer Messung höchstens ±2 %, Wiederholung derselben Firmware +0.2 % (T03/T03b).
 - Vorgehen: pro Messung genau **eine** Änderung gegenüber der Vorgängermessung.
 
-<!-- TODO: Foto Messaufbau tinyK22 am MCU-Link Pro, z. B. ![Aufbau tinyK22](docs/aufbau_tinyk22.jpg) -->
-<!-- TODO: Foto Messaufbau LPC804 -->
-<!-- TODO: Screenshot Stromverlauf eines Fensters (Sortieren, Schlaf, Aufwachen) -->
+<figure class="pair"><img src="docs/aufbau_tinyk22.jpg" alt="Messaufbau tinyK22"><img src="docs/aufbau_lpc804.jpg" alt="Messaufbau LPC804"><figcaption>Links: tinyK22 am MCU-Link Pro (Speisung über den Strommesspfad J9, Trigger an J19). Rechts: LPC804 auf dem MCU-Link Pro (Speisung über J9 und J10, SWD über das Flachbandkabel).</figcaption></figure>
 
 ## 3. Ergebnisse tinyK22
 
@@ -37,7 +35,7 @@ Ziel: die Energie der Blinky-Projekte auf tinyK22 (NXP K22FN512) und LPC804 senk
 | Board und MCU-Link Jan | T02, Original: 55.71 mJ | T12: 1.993 mJ | −96.4 % |
 | Board und MCU-Link Felix | T15 (Firmware wie T12): 1.233 mJ | T19: 0.685 mJ | −44 % zusätzlich |
 
-![tinyK22: Energie pro workerJob je Schritt](docs/tinyk22_energie.png)
+![tinyK22: Energie pro workerJob je übernommenem Schritt, logarithmische Achse. Blau: Board und MCU-Link Jan, orange: Board und MCU-Link Felix; verglichen wird nur innerhalb eines Aufbaus. T17 und T19 mit korrigiertem Fensterende.](docs/tinyk22_energie.png)
 
 Dieselbe Firmware ergibt auf den beiden Aufbauten 1.993 bzw. 1.233 mJ. Die Differenz liegt vollständig im Schlafstrom (0.68 gegen 0.24 mA), die aktive Phase ist gleich. Darum werden Änderungen nur innerhalb desselben Aufbaus verglichen.
 
@@ -77,6 +75,7 @@ Bei 1.8 V beendet der MCU-Link das Trigger-Fenster ca. 1 ms zu früh, genau beim
 | L03b | Wartezeiten korrigiert | 1.981 mJ | −29 % |
 | L04 | 500 ms im Sleep-Modus, Timer WKT weckt | 1.242 mJ | −37 % |
 | L05 | Deep-sleep statt Sleep | 0.730 mJ | −41 % |
+| L06 | Release-Build `-Os` | 0.474 mJ | −35 % |
 
 Auch beim LPC804 speist VDD einen internen Regler: Der Strom sinkt nur um 16 %, die Energie wegen der tieferen Spannung um 54 %.
 
@@ -86,8 +85,14 @@ L04: Während der 500 ms schläft der Kern, der Self-Wake-up-Timer (WKT, 1-MHz-L
 
 L05: Im Deep-sleep sind zusätzlich die Takte und der Flash abgeschaltet; nur der Low-Power-Oszillator für den WKT läuft. Strom im Schlaf 145 µA statt 0.71 mA. Damit entfallen nur noch 18 % der Energie auf den Schlaf, 82 % auf die 192 ms Sortieren im Debug-Build. Bei Deep-sleep endet das Trigger-Fenster beim Aufwachen ca. 1.4 ms zu früh; der fehlende Stoppmarker (ca. 4 µJ) ist im Wert 0.730 mJ eingerechnet (gemessen 0.726 mJ).
 
-<!-- TODO: L06 ff. (Power-down, -Os) eintragen, sobald gemessen. -->
-Nächste Schritte: Release-Build (die aktive Phase dominiert jetzt), Power-down.
+L06: Der Release-Build war wegen eines `-O0` in `CMakeLists.txt` bisher gar nicht optimiert. Korrigiert auf `-Os` mit Link-Time-Optimierung schrumpft das Sortieren von 192 auf 121 ms. Der erste Versuch hing im HardFault: Die Startfunktion `ResetISR` hat keinen Stack-Rahmen, und die Link-Time-Optimierung hatte `main` dort hineinkopiert. `main` als `noinline` markiert behebt das.
+
+![LPC804 bei 1.8 V: Stromverlauf eines workerJob (jeweils zweites Trigger-Fenster der Messung). L03b wartet die 500 ms aktiv, L05 schläft sie im Deep-sleep, L06 sortiert zusätzlich mit optimiertem Code schneller.](docs/lpc804_fenster.png)
+
+Von L03b zu L05 bleibt die aktive Phase gleich, die 500 ms Warten fallen von 1.57 mA auf 145 µA. L06 verkürzt danach die aktive Phase. Gesamt gegenüber dem Original bei 3.3 V (L01, 6.056 mJ): −92 %.
+
+<!-- TODO: L07 Power-down eintragen, falls gemessen. -->
+Möglicher nächster Schritt: Power-down statt Deep-sleep; er kann höchstens die 131 µJ des Schlafs (28 %) verkleinern.
 
 ## 5. Gleiche Funktion
 
@@ -95,9 +100,9 @@ Nächste Schritte: Release-Build (die aktive Phase dominiert jetzt), Power-down.
 |---|---|
 | 500 × Sortieren läuft | Maschinencode: Schleife mit 500 Aufrufen bleibt in jedem Build erhalten; Sortierphase im Stromverlauf sichtbar |
 | 500 ms Wartezeit | Fensterdauer jeder Messung (tinyK22 513–529 ms je nach Build; Abweichungen kommen vom Takt des Weck-Timers, beobachtet bis ca. 1.5 %); LPC804 ab L03b: 3-s-Pause dauert 3.02 s |
-| LED-Marker je 1 ms | Stromstufe der LED im Verlauf sichtbar, Marker in WAIT weiterhin 1.0 ms |
+| LED-Marker je 1 ms | tinyK22: Stromstufe der LED im Verlauf sichtbar, Marker in WAIT weiterhin 1.0 ms. LPC804: LED-Strom liegt nicht im Messpfad; Marker laufen über die NOP-Warteschleife, deren Dauer je nach Build bis ca. 7 % abweicht (Messprotokoll B14) |
 | LED bei 1.8 V | leuchtet schwächer, Blinken sichtbar (Sichtprüfung) |
-| Ablauf | Fenster in regelmässigem Abstand von 3.53 s, also kein Neustart und kein Hängenbleiben |
+| Ablauf | Fenster in regelmässigem Abstand (tinyK22 3.53 s, LPC804 3.7–3.9 s), also kein Neustart und kein Hängenbleiben |
 
 ## 6. Erkenntnisse und Reflexion
 
@@ -122,6 +127,7 @@ Energie pro Job, Mittel über die Fenster. Vdd 3.3 V, wenn nicht anders angegebe
 | L03b | Felix | Wartezeiten korrigiert, Faktor 7/11 | 1.981 |
 | L04 | Felix | 500 ms im Sleep-Modus, WKT weckt | 1.242 |
 | L05 | Felix | Deep-sleep statt Sleep | 0.730 (gemessen 0.726) |
+| L06 | Felix | Release-Build `-Os` | 0.474 (gemessen 0.470) |
 | T01 | Felix | tinyK22 Original, Debug, 120 MHz | 54.75 |
 | T02 | Jan | tinyK22 Original (Wiederholung, anderes Board) | 55.71 |
 | T03 | Jan | Release `-Os` | 52.76 |

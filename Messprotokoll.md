@@ -73,6 +73,7 @@ Grafik erzeugt mit `python docs/plot_tinyk22.py` aus den Werten von Abschnitt 4.
 | L03b | Wartezeiten korrigiert (NOP-Faktor 7/11, B1) | 1.981 mJ | −29 % zu L02 |
 | L04 | 500 ms schlafen (Sleep), WKT weckt | 1.242 mJ | −37 % zu L03b |
 | L05 | Deep-sleep statt Sleep | 0.726 mJ (korrigiert ca. 0.730) | −41 % zu L04 |
+| L06 | Release-Build, effektiv -Os | 0.470 mJ (korrigiert ca. 0.474) | −35 % zu L05 |
 
 Offen: Timing-Fehler der Warteschleife (B1, Faktor 1.58), Release-Build effektiv `-O0` (B2), Deep-sleep/Power-down (Abschnitt 7).
 
@@ -172,6 +173,7 @@ Fazit: Die Summary-Energie skaliert mit der Gesamtdauer (inklusive Pausen ohne S
 | L03b | 09.12.2026 | Felix | LPC804 | wie L03, Faktor 7/11 statt 6/10 | Debug, -O0 | 15 MHz | 1.80 V | 4 | 700.4 | 1.569 | **1.981** | **−28.7 % zu L02** | `lpc804/measurements/L03b.bin.zip` |
 | L04 | 09.12.2026 | Felix | LPC804 | 500 ms im Job im Sleep-Modus statt aktiv warten, WKT (LPOsc 1 MHz) weckt (`LP_CONFIG_SLEEP_IN_JOB 1`), sonst wie L03b | Debug, -O0 | 15 MHz | 1.80 V | 4 | 696.4 | 0.990 | **1.242** | **−37.3 % zu L03b** | `lpc804/measurements/L04.bin.zip` |
 | L05 | 09.12.2026 | Felix | LPC804 | Deep-sleep statt Sleep (`LP_LOW_POWER_MODE LP_MODE_DEEP_SLEEP`, LPOsc bleibt an: `kPDSLEEPCFG_DeepSleepLPOscActive`), sonst wie L04 | Debug, -O0 | 15 MHz | 1.80 V | 4 | 691.4 | 0.582 | **0.726** (Fensterende beim Aufwachen, korrigiert ca. 0.730) | **−41.5 % zu L04** | `lpc804/measurements/L05.bin.zip`, `L05-ohneTrigger.bin.zip` |
+| L06 | 09.12.2026 | Felix | LPC804 | Release-Build effektiv `-Os -flto` (`-O0` in `lpc804/CMakeLists.txt` nur noch ausserhalb Release, B2) und `main` `noinline` (B16), sonst wie L05 | release, -Os, LTO | 15 MHz | 1.80 V | 4 | 620.3 | 0.421 | **0.470** (Fensterende beim Aufwachen wie L05, korrigiert ca. 0.474) | **−35 % zu L05** (korrigiert) | `lpc804/measurements/L06.bin.zip` |
 | T01 | 08.12.2026 | Felix | tinyK22 | Baseline, Originalcode | debug, -O0 | 120 MHz (HSRUN) | 3.28 V | 6 | 519.9 | 32.11 | **54.75** | – | `tinyK22/measurements/T01.bin.zip` (CSV lokal erzeugen) |
 | T02 | 09.12.2026 | Jan | tinyK22 | Baseline, Originalcode (Takt-Schalter auf HSRUN) | debug, -O0 | 120 MHz (HSRUN) | 3.31 V | 4 | 519.9 | 32.42 | **55.71** | – | `tinyK22/measurements/T02.bin.zip` (CSV lokal erzeugen) |
 | T03 | 09.12.2026 | Jan | tinyK22 | Release-Build (`cmake --preset release`), sonst wie T02 | release, -Os | 120 MHz (HSRUN) | 3.31 V | 5 | 509.6 | 31.31 | **52.76** | **−5.3 %** | `tinyK22/measurements/T03.bin.zip` (CSV lokal erzeugen) |
@@ -199,6 +201,8 @@ L03 Einzelwerte: 1.901 / 1.902 / 1.901 / 1.901 / 1.900 mJ, Dauer 670.4 / 670.7 /
 L03b Einzelwerte: 1.981 / 1.982 / 1.982 / 1.981 mJ, Dauer 700.5 / 700.5 / 700.5 / 700.1 ms. Fensterabstand 3.722 s, Pause 3.022 s → Faktor 1.007 (vorhergesagt 1.575 × 7/11 = 1.002). Fenster: 503 ms × 1.007 = 507 ms Warten + 194 ms Sortieren = 701 ms (Sortieranteil wie in B1 abgeleitet). Strom unverändert (1.569 gegen 1.559 mA in L02): die Ersparnis kommt allein aus der kürzeren, jetzt korrekten Wartezeit.
 L04 Einzelwerte: 1.243 / 1.242 / 1.242 / 1.242 mJ, Dauer 696.6 / 696.3 / 696.3 / 696.3 ms. Phasen im Fenster (CSV, Schwelle 1.2 mA): 195.8 ms aktiv (Startmarker 2 ms + Sortieren, Strom ca. 1.71 mA), **499.4 ms Schlaf (ca. 0.71 mA)**, 1.4 ms Stoppmarker. Der WKT trifft die 500 ms auf 0.1 %. Fensterabstand 3.926 s, Pause 3.230 s statt 3.022 s in L03b (siehe B14).
 L05 Einzelwerte: 0.726 / 0.725 / 0.726 / 0.726 mJ, Dauer 691.5 / 691.2 / 691.5 / 691.4 ms. Phasen: 191.8 ms aktiv (1.73 mA), **499.4 ms Deep-sleep (145 µA)**. Energie im Fenster: Schlaf 131 µJ (18 %), aktive Phase ca. 594 µJ (82 %). **Der Stoppmarker fehlt:** Das Fenster endet mit dem letzten Schlaf-Sample (0.137 mA), in L04 folgen nach dem Schlaf noch 1.4 ms aktiv. Kontrolle ohne Trigger (`L05-ohneTrigger.bin.zip`, 8 s, direkt mit `LinkServer measure report` ohne `--trigger`): Schlaf 499.3 / 499.5 ms bei 145.4 µA wie mit Trigger, beim Aufwachen **keine Stromspitze** (max. 1.86 mA in den 3 ms danach, Mittel 1.59 mA). Korrektur: fehlender Stoppmarker ca. 1.4 ms (Dauer aus L04) × 1.59 mA × 1.81 V = ca. 4 µJ → ca. 0.730 mJ (+0.6 %). Die aktive Phase ist 4 ms kürzer als in L04 (191.8 gegen 195.8 ms), wieder ohne Änderung am Sortiercode (vgl. B14).
+L06 Einzelwerte: 0.470 / 0.471 / 0.471 / 0.470 mJ, Dauer 620.5 / 620.5 / 620.2 / 620.0 ms. Phasen: **120.7 ms aktiv** (1.55 mA; L05: 191.8 ms bei 1.73 mA), 499.6 ms Deep-sleep (145 µA). Energie: aktiv 339 µJ (72 %), Schlaf 131 µJ (28 %). Stoppmarker fehlt wie in L05 (B15), Korrektur ca. 1.4 ms × 1.55 mA × 1.80 V = 4 µJ. Fensterabstand 3.711 s, Pause 3.091 s (Binary verschoben, vgl. B14). Kontrolle Maschinencode (objdump, LTO inlinet alles in `main`): Zähler 500 (`movs r3,#250; lsls r3,r3,#1` bei 0x84e), Suchschleife über 15 Elemente mit Vergleich und Tausch (0x85e–0x890), danach Schlaf; das Sortieren ist also nicht wegoptimiert. Code 16.7 KB (Debug) → 4.6 KB.
+Verworfener erster Versuch L06 (ohne `noinline`, Dateien gelöscht): kein Fenster, konstant 3.55 mA, Firmware im HardFault (B16).
 
 T01 Einzelwerte: 54.730 / 55.421 / 54.926 / 54.734 / 53.695 / 54.976 mJ (Streuung −1.9 % / +1.2 % um den Mittelwert), Dauer 520.3 ms (Fenster 5: 518.1 ms), Pausen 3.004 s (vor Fenster 5: 2.104 s). Fenster 5 weicht ab, Ursache unbekannt; Mittel ohne Fenster 5: 54.957 mJ (+0.4 %). Verwendet wird der Mittelwert über alle 6 Fenster. Die grössere Streuung als beim LPC804 passt zum 350-mA-Bereich (oberhalb 1.5 mA: 20 µA Auflösung, 5 % Genauigkeit statt 1 %, UM11673 Tab. 3).
 T02 Einzelwerte: 56.458 / 56.120 / 55.426 / 54.850 mJ (Streuung −1.6 % / +1.3 %), Dauer 520.6 / 520.3 / 520.3 / 518.3 ms, Pausen 3.004 / 3.005 / **2.105** s. Gegenüber T01 (anderes Board) +1.8 %.
@@ -399,6 +403,14 @@ Gemessen in L01: 1.87 mA aktiv. Die Datenblattwerte gelten mit allen Pins als Au
 - Ohne Trigger aufgenommen: kein Stromstoss beim Aufwachen (max. 1.86 mA). Die Erklärung beim tinyK22 (Fensterende bei der Stromspitze, T17) passt hier also nicht.
 - Ursache **offen**. Ob der Trigger-Pin PIO0_9 beim Aufwachen kurz low geht oder der MCU-Link das Ende anders erkennt, liesse sich nur mit einem Oszilloskop am Trigger-Pin klären.
 - Wirkung: ca. 4 µJ (0.6 %), als Korrektur ausgewiesen.
+
+### B16: LPC804 Release-Build mit LTO hängt im HardFault, Ursache naked ResetISR
+
+- Erster L06-Versuch: kein Trigger-Fenster, Strom konstant 3.55 mA über 10 s.
+- GDB (LinkServer gdbserver, `arm-none-eabi-gdb` im DevContainer): CPU steht in `McuHardFault_HandlerC`; gesicherter PC 0x0d0c in `memcpy` (`str r4,[r5,r6]`), aufgerufen aus `McuLED_GetDefaultConfig`, Ziel 0x10000fec, Länge 24 Byte. Das Ziel liegt **über dem Stack-Anfang** 0x10000fe0 (Vektor 0); 0x10000fec + 24 überschreitet das RAM-Ende 0x10001000 → Busfehler.
+- Ursache: `ResetISR` ist `__attribute__ ((naked))` (`lpc804/sdk/startup/startup_lpc804.c:283`), hat also keinen Stack-Rahmen. Mit `-flto` wurde `main()` samt Initialisierung in `ResetISR` eingesetzt (Fehlerstelle `ResetISR+216`); lokale Variablen lagen dadurch ohne Platzreservierung über dem Stack.
+- Korrektur: `__attribute__((noinline))` an `main` (`lpc804/src/main.c`). Danach ruft `ResetISR` `main` per `bl` auf, `main` beginnt mit `push`. Das SDK bleibt unverändert. Im Debug-Build (ohne LTO, -O0) hat das Attribut keine Wirkung auf den Ablauf.
+- Ausserdem bestätigt B2: Mit dem `-O0` aus `CMakeLists.txt` war der Release-Build bisher gar nie optimiert, deshalb trat der Fehler vorher nicht auf.
 
 ## 6. Offene Punkte (nicht belegt)
 

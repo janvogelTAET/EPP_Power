@@ -95,7 +95,7 @@ endif()
 add_compile_options(
   ${PROJECT_DEFINES}
   -include "${PROJECT_ROOT_DIR}/src/IncludeMcuLibConfig.h"
-  -O0
+  $<$<NOT:$<CONFIG:Release>>:-O0> # -O0 nur ohne Release: sonst ueberschreibt es -Os aus CMAKE_C_FLAGS_RELEASE (Messprotokoll B2, L06)
   -fno-common
   -g3
   -Wall

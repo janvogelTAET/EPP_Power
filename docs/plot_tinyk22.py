@@ -4,6 +4,7 @@ import pathlib
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+plt.rcParams["font.family"] = ["Palatino Linotype", "DejaVu Serif"]  # wie der Text (Tufte-Layout)
 import matplotlib.ticker
 
 # (ID, Kurzbeschreibung, E pro Job [mJ], Aufbau) aus Messprotokoll.md Abschnitt 4
@@ -29,7 +30,7 @@ labels = [f"{i}  {d}" for i, d, _, _ in DATA]
 values = [v for _, _, v, _ in DATA]
 colors = [COLORS[a] for *_, a in DATA]
 
-fig, ax = plt.subplots(figsize=(9, 5.2), dpi=200)
+fig, ax = plt.subplots(figsize=(7, 4.4), dpi=250)
 y = range(len(DATA))[::-1]
 # Punktdiagramm statt Balken: auf log-Achse hat eine Balkenlaenge keine Bedeutung
 ax.scatter(values, list(y), s=70, color=colors, edgecolor="white", linewidth=2, zorder=3)
@@ -40,7 +41,6 @@ ax.set_yticklabels(labels, fontsize=8.5, color=TEXT)
 for yi, v in zip(y, values):
     ax.text(v * 1.12, yi, f"{v:.3g} mJ", va="center", fontsize=8, color=TEXT)
 ax.set_xlabel("Energie pro workerJob [mJ], logarithmisch", fontsize=9, color=TEXT2)
-ax.set_title("tinyK22: Energie pro workerJob je Optimierungsschritt", fontsize=11, color=TEXT, loc="left")
 ax.grid(axis="x", which="major", color=GRID, linewidth=0.6)
 ax.grid(axis="y", color=GRID, linewidth=0.4)
 ax.set_axisbelow(True)
@@ -56,9 +56,7 @@ ax.tick_params(axis="y", length=0)
 handles = [plt.Line2D([], [], marker="o", linestyle="", markersize=8, color=c) for c in COLORS.values()]
 ax.legend(handles, ["Aufbau Jan (Board + MCU-Link)", "Aufbau Felix (Board + MCU-Link)"],
           fontsize=8, frameon=False, loc="lower right")
-fig.text(0.01, 0.01, "Vergleiche nur innerhalb eines Aufbaus (B11). Quelle: Messprotokoll.md Abschnitt 4.",
-         fontsize=7, color=TEXT2)
-fig.tight_layout(rect=(0, 0.03, 1, 1))
+fig.tight_layout()
 out = pathlib.Path(__file__).with_name("tinyk22_energie.png")
 fig.savefig(out)
 print(out)
