@@ -276,7 +276,7 @@ Gemessen in L0: 1.87 mA aktiv. Die Datenblattwerte gelten mit allen Pins als Aus
 - Trigger: Der MCU-Link hat in FK-L1 die Fenster bei 1.81 V erkannt, also funktioniert der Trigger-Eingang auch mit 1.8-V-Pegel.
 - Board (Schema `Schematic_TinyK22_V1_3.pdf`): An +3V3 hängen K22, VBAT über BAS40-05W (D3), Blaue LED D4 über R10 1k an PTC2 (low-aktiv, `tinyK22/src/leds_config.h`), VOUT33 des K22 über JP2, optional U4 (TC1262-33, Bestückung unten) und SD-Halter. Der K20-Programmer hängt an +3V3_PRG (stromlos).
 - **Risiko Funktion:** Eine blaue LED braucht typisch deutlich mehr als 1.8 V Flussspannung (Allgemeinwissen, kein LED-Datenblatt vorhanden). Der LED-Marker bleibt dann vermutlich dunkel, der Trigger markiert das Fenster weiterhin. Beim LPC804 (FK-L1) ist die gleiche Frage offen (Abschnitt 6). Mit dem Team bzw. Dozenten klären, ob das als „gleiche Funktion“ gilt.
-- Ob U4 und SD-Halter bestückt sind, ist am Board (Unterseite) zu prüfen; das könnte sich zwischen den Board-Exemplaren unterscheiden (vgl. B11, nicht geprüft).
+- U4 (TC1262-33) ist auf den Team-Boards bestückt (Sichtprüfung Felix, 09.12.2026). Folge: Bei externer Speisung an +3V3 und stromlosem +5V liegt der Reglerausgang an der Messspannung, der Eingang hängt am Netz +5V (dort auch VREGIN des K22, U5, C11/C13). Ob über U4 rückwärts Strom nach +5V fliesst (z. B. über eine Body-Diode), ist ohne Datenblatt des TC1262 nicht belegt. Falls ja, wäre es heute bei 3.3 V schon in allen Messungen enthalten und würde bei 1.8 V eher kleiner (weniger Spannung über der Diode). Für 1.8 V ist U4 also kein Hindernis. Da U4 auf beiden Boards bestückt ist, erklärt seine Bestückung allein den Unterschied aus B11 nicht.
 
 ## 6. Offene Punkte (nicht belegt)
 
