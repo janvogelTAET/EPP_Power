@@ -1,6 +1,6 @@
 # Messprotokoll EPP Power (ausführlich): Energie pro workerJob
 
-Team: …
+Team: Felix Kaufmann, Jan Vogel, Tom Walker
 Ziel laut Aufgabe (Folien Teil 1): Energie der Blinky-Projekte auf tinyK22 (K22FN512) und LPC804 bei **gleicher Funktion** senken, gemessen mit MCU-Link Pro / LinkServer.
 
 Konvention in diesem Dokument: Jede Aussage hat einen **Beleg** (Datei:Zeile, Folie, Manual, Messdatei oder Rechnung). Was nicht belegt ist, steht unter „Offene Punkte“.

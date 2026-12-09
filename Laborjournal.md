@@ -1,6 +1,6 @@
 # Laborjournal EPP Power: Energie pro workerJob
 
-Team: <!-- TODO: Namen eintragen --> …
+Team: Felix Kaufmann, Jan Vogel, Tom Walker  
 Modul EPP, HS 2026. Stand: 09.12.2026.
 
 Alle Messdaten (`.bin.zip`, `.csv`), der Code und das ausführliche Messprotokoll mit Einzelwerten und Belegen (`Messprotokoll.md`) liegen im Team-Repository. Die IDs in diesem Journal (z. B. `T08`) verweisen auf die Messungen dort.
