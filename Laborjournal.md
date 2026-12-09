@@ -92,11 +92,13 @@ Fazit: Die Summary-Energie skaliert mit der Gesamtdauer (inklusive Pausen ohne S
 | FK-L0 | 08.12.2026 | Felix | LPC804 | Baseline, Originalcode | Debug, -O0 | 15 MHz | 3.29 V | 3 | 986.0 | 1.865 | **6.056** | – | `lpc804/measurements/L0_baseline.bin.zip` (CSV lokal erzeugen) |
 | FK-L1 | 08.12.2026 | Felix | LPC804 | Vdd 1.8 V (J9 In an J10 1V8-Pin), Code/Build wie L0 | Debug, -O0 | 15 MHz | 1.81 V | 2 | 985.8 | 1.559 | **2.777** | **−54.1 %** | `lpc804/measurements/L1_1v8.bin.zip` (CSV lokal erzeugen) |
 | FK-T0 | 08.12.2026 | Felix | tinyK22 | Baseline, Originalcode | debug, -O0 | 120 MHz (HSRUN) | 3.28 V | 6 | 519.9 | 32.11 | **54.75** | – | `tinyK22/measurements/T0_baseline.bin.zip` (CSV lokal erzeugen) |
+| JV-T0 | 09.12.2026 | Jan | tinyK22 | Baseline, Originalcode (Takt-Schalter auf HSRUN) | debug, -O0 | 120 MHz (HSRUN) | 3.31 V | – (ohne `--trigger` gemessen) | – | 32.07 (Ø über 10.4 s inkl. Pause) | – (nicht bestimmbar) | – | `tinyK22/measurements/results/2026-12-09_0935_hsrun_120mhz/` (`raw.zip`, `report.txt`, `info.txt`) |
 
 L0 Einzelwerte (`analyze_windows.sh`): 6.059 / 6.054 / 6.056 mJ, Dauer 986.2 / 985.9 / 986.0 ms. Streuung ±0.05 %.
 L1 Einzelwerte: 2.777 / 2.777 mJ, Dauer 985.9 / 985.6 ms, Pause 4.724 s.
 
 T0 Einzelwerte: 54.730 / 55.421 / 54.926 / 54.734 / 53.695 / 54.976 mJ (Streuung −1.9 % / +1.2 % um den Mittelwert), Dauer 520.3 ms (Fenster 5: 518.1 ms), Pausen 3.004 s (vor Fenster 5: 2.104 s). Fenster 5 weicht ab, Ursache unbekannt; Mittel ohne Fenster 5: 54.957 mJ (+0.4 %). Verwendet wird der Mittelwert über alle 6 Fenster. Die grössere Streuung als beim LPC804 passt zum 350-mA-Bereich (oberhalb 1.5 mA: 20 µA Auflösung, 5 % Genauigkeit statt 1 %, UM11673 Tab. 3).
+JV-T0: Messung ohne `--trigger` (`report.txt`: „for 10s with periodic report“), die CSV (`timestamp_us,A,power_W`) enthält keine Fenster, `analyze_windows.sh` ist darauf nicht anwendbar. Ø 32.07 mA über Job und Pause stimmt mit FK-T0 (Ø im Fenster 32.11 mA) auf 0.1 % überein; plausibel, weil auch die Pause aktives Warten bei gleichem Takt ist (B8). Folge-Messungen auf Jans Board mit `--trigger level-high` (Trigger-Kabel PTE1 gesteckt), damit E pro Job bestimmbar ist.
 T0 Aufbau: wie 2.2, Range-Jumper 350 mA, Flashen vorher per J-Link über tinyK22-USB (Log: „Contents already match“, also war bereits der Originalcode drauf), danach USB getrennt.
 
 Hinweis LinkServer: Mit `-t 15` lief L0 12.4 s (3 Fenster), L1 6.7 s (2 Fenster). Wie `-t` bei Trigger-Messung genau zählt, ist nicht geklärt; für die Auswertung zählt nur die Energie pro Fenster.
@@ -158,6 +160,7 @@ Die Richtung (zu langsam) ist damit belegt. Mit aktivierter Korrektur wäre der 
 - Takt: `BOARD_InitBootClocks()` ruft `BOARD_BootClockHSRUN()` auf, 120 MHz (`tinyK22/board/clock_config.c:81`, `clock_config.h:110`).
 - `LowPower.h`: STOP-Mode gewählt, `LP_CONFIG_USE_LP_TIMER (0)`. Zu diesem Flag gibt es keinen Code (einziges Vorkommen `tinyK22/src/LowPower.h:26`).
 - LPTMR-Treiber wird nicht gebaut: `fsl_lptmr.c` fehlt in `build/debug/build.ninja`, `cmake/config.cmake` enthält `driver_smc`, aber kein `driver_lptmr`.
+- Seit Commit `84f9f28` (Jan, 09.12.): Takt per `PL_CONFIG_CLOCK` in `tinyK22/src/platform.h` wählbar (HSRUN 120 / RUN 80 / VLPR 4 MHz), Umschaltung in `tinyK22/src/main.c`. **Voreinstellung im Repo: `PL_CLOCK_RUN_80_MHZ`**, für Baseline-Vergleiche auf `PL_CLOCK_HSRUN_120_MHZ` stellen.
 - `McuWait` auf dem K22 nutzt den Zyklenzähler (Cortex-M4, `McuWaitconfig.h`), B1 gilt dort also nicht automatisch. Prüfen bei T0.
 
 ---
@@ -228,6 +231,6 @@ Gemessen in L0: 1.87 mA aktiv. Die Datenblattwerte gelten mit allen Pins als Aus
 | L4 | Compiler -Os (nach Fix B2) | Sortierphase kürzer |
 | T0 | tinyK22 Baseline | Referenz |
 | T1 | Release-Build (`-Os`), sonst wie T0 | Sortierphase (~17 ms) kürzer, kleiner Effekt, da Warten dominiert (B8) |
-| T2 | RUN 80 MHz statt HSRUN 120 MHz (`BOARD_BootClockRUN()`) | Voraussetzung für Low-Power (B9); Strom beim aktiven Warten tiefer, Fensterdauer gleich |
+| T2 | RUN 80 MHz statt HSRUN 120 MHz (`PL_CONFIG_CLOCK PL_CLOCK_RUN_80_MHZ`, Code vorhanden seit `84f9f28`) | Voraussetzung für Low-Power (B9); Strom beim aktiven Warten tiefer, Fensterdauer gleich |
 | T3 | 500 ms Warten in WAIT + LPTMR statt aktivem Warten | Strom in Phase B tiefer (Core-Takt aus) |
 | T4 | STOP (bzw. VLPS) + LPTMR statt WAIT, inkl. PEE-Rückschaltung | Strom in Phase B nochmals deutlich tiefer |

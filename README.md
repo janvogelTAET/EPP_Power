@@ -45,11 +45,21 @@ powershell -ExecutionPolicy Bypass -File .\epp.ps1 analyze lpc804 FK-L2    # Aus
 
 Messaufbau (Verdrahtung, Jumper): `Laborjournal.md`, Abschnitt 2. Die Summary-Energie von LinkServer **nicht** verwenden (bezieht sich auf die ganze Laufzeit inkl. Pausen); massgebend ist „E pro Fenster“ aus der Auswertung. Ergebnis als Zeile in `Laborjournal.md`, Abschnitt 4, eintragen.
 
+Ohne `epp.ps1` (Pfad an eigene LinkServer-Version anpassen; ohne `--trigger` misst das den Durchschnitt inkl. Pause, nicht die Energie pro Job):
+
+```
+& "C:\NXP\LinkServer_26.9.130\LinkServer.exe" measure report -s current -t 10 -v auto -i 2
+```
+
+tinyK22: ausführliche Aufbau- und Ablaufnotizen sowie die Skripte `flash.ps1`/`measure.ps1` in
+[`tinyK22/measurements/README.md`](tinyK22/measurements/README.md).
+
 ## Doku und Zusammenarbeit
 
 | Datei | Inhalt |
 |---|---|
-| `Laborjournal.md` | Messaufbau, alle Messungen, Befunde mit Belegen |
+| `Laborjournal.md` | **Das Laborjournal** (beide Boards): Messaufbau, alle Messungen, Befunde mit Belegen |
+| `tinyK22/measurements/README.md`, `flash.ps1`, `measure.ps1`, `results/` | tinyK22: Aufbau- und Ablaufnotizen und Skripte von Jan (Resultate zusätzlich in `Laborjournal.md`, Abschnitt 4) |
 | `epp.ps1`, `analyze_windows.sh` | Flashen/Messen/Auswerten, Energie pro Trigger-Fenster |
 | `*/measurements/<ID>.bin.zip` | Rohdaten der Messungen (CSV lokal erzeugen, nicht committen) |
 
