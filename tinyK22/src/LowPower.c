@@ -19,8 +19,8 @@
   #if PL_CONFIG_CLOCK==PL_CLOCK_HSRUN_120_MHZ
     #error "aus HSRUN sind keine Low-Power-Modi erreichbar: PL_CONFIG_CLOCK auf RUN oder VLPR stellen"
   #endif
-  #if LP_LOW_POWER_MODE!=LP_WAIT_MODE
-    #error "LP_SleepMs ist bisher nur fuer WAIT umgesetzt (STOP: LPTMR-Takt und PLL nach dem Aufwachen pruefen)"
+  #if LP_LOW_POWER_MODE!=LP_WAIT_MODE && LP_LOW_POWER_MODE!=LP_VLPS_MODE
+    #error "LP_SleepMs ist bisher nur fuer WAIT und VLPS umgesetzt"
   #endif
 #endif
 
@@ -46,6 +46,24 @@ void LP_EnterStopMode(void) {
 }
 #endif
 
+#if LP_LOW_POWER_MODE==LP_VLPS_MODE
+/* Nach STOP/VLPS aus PEE steht der MCG in PBE (Core laeuft mit dem 8-MHz-Quarz),
+ * die PLL startet wieder: warten bis sie eingerastet ist, dann zurueck auf PEE (80 MHz). */
+static void LP_RestorePllAfterStop(void) {
+  if (CLOCK_GetMode()==kMCG_ModePBE) {
+    while ((CLOCK_GetStatusFlags() & kMCG_Pll0LockFlag)==0U) {}
+    (void)CLOCK_SetPeeMode();
+  }
+}
+
+void LP_EnterVlpsMode(void) {
+  SMC_PreEnterStopModes(); /* Interrupts sperren: ISR laeuft erst nach dem Aufwachen */
+  (void)SMC_SetPowerModeVlps(SMC); /* kStatus_SMC_StopAbort: Interrupt war schon haengig, kein Fehler */
+  LP_RestorePllAfterStop(); /* vor der ISR, damit diese schon wieder mit 80 MHz laeuft */
+  SMC_PostExitStopModes();
+}
+#endif
+
 void LP_EnterLowPowerMode(void) {
 #if LP_LOW_POWER_MODE==LP_RUN_MODE
 	/* nothing needed */
@@ -53,11 +71,13 @@ void LP_EnterLowPowerMode(void) {
   LP_EnterWaitMode();
 #elif LP_LOW_POWER_MODE==LP_STOP_MODE
   LP_EnterStopMode();
+#elif LP_LOW_POWER_MODE==LP_VLPS_MODE
+  LP_EnterVlpsMode();
 #endif
 }
 
 #if LP_CONFIG_USE_LP_TIMER
-/* LPTMR0 laeuft mit OSCERCLK (8-MHz-Quarz, aktiv in RUN und WAIT) durch 256 */
+/* LPTMR0 laeuft mit OSCERCLK (8-MHz-Quarz) durch 256; fuer VLPS bleibt OSCERCLK per EREFSTEN an */
 #define LP_TIMER_CLOCK_HZ    (8000000U/256U) /* 31250 Hz, ein Tick = 32 us */
 #define LP_TIMER_MAX_MS      (2000U)         /* 16-Bit-Vergleichsregister: max. 65535 Ticks = 2.09 s */
 
@@ -87,6 +107,16 @@ void LP_SleepMs(uint32_t ms) {
 static void LP_InitTimer(void) {
   lptmr_config_t config;
 
+#if LP_LOW_POWER_MODE==LP_VLPS_MODE
+  /* Quarz-Takt OSCERCLK auch im STOP/VLPS weiterlaufen lassen (sonst steht der LPTMR) */
+  const oscer_config_t oscerConfig = {
+    .enableMode = kOSC_ErClkEnable | kOSC_ErClkEnableInStop,
+    .erclkDiv = 0U, /* OSCERCLK = 8 MHz */
+  };
+  OSC_SetExtRefClkConfig(OSC, &oscerConfig);
+  /* PMPROT ist nach Reset nur einmal beschreibbar; ohne Freigabe bricht VLPS ab */
+  SMC_SetPowerModeProtection(SMC, kSMC_AllowPowerModeAll);
+#endif
   LPTMR_GetDefaultConfig(&config);
   config.prescalerClockSource = kLPTMR_PrescalerClock_3; /* K22: Takt 3 = OSCERCLK */
   config.bypassPrescaler = false;

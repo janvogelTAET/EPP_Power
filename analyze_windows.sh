@@ -4,9 +4,9 @@
 # Aufruf: bash analyze_windows.sh <messung.csv>
 # CSV erzeugen: LinkServer measure report --offline <messung.bin.zip> --output-csv <messung.csv>
 #
-# Endet die Messung mitten in einem Fenster, ist das letzte Fenster abgeschnitten.
-# Es wird angezeigt, aber nicht gemittelt, wenn es mehr als 2 % kürzer ist als das
-# kürzeste der übrigen Fenster.
+# Beginnt oder endet die Messung mitten in einem Fenster, ist das erste bzw. letzte
+# Fenster abgeschnitten. Es wird angezeigt, aber nicht gemittelt, wenn es mehr als
+# 2 % kürzer ist als das längste Fenster der Aufnahme.
 set -euo pipefail
 awk -F, '
 function out() {
@@ -22,16 +22,15 @@ NR > 1 {
 }
 END {
   out()
-  cut = 0
+  maxd = 0
+  for (i = 1; i <= n; i++) if (dur[i] > maxd) maxd = dur[i]
   if (n > 1) {
-    mind = dur[1]
-    for (i = 2; i < n; i++) if (dur[i] < mind) mind = dur[i]
-    if (dur[n] < 0.98 * mind) cut = 1
+    if (dur[1] < 0.98 * maxd) skip[1] = 1
+    if (dur[n] < 0.98 * maxd) skip[n] = 1
   }
   for (i = 1; i <= n; i++) {
-    printf "Fenster %d: start %8.3f s  dauer %8.1f ms  E %8.3f mJ  Iavg %7.3f mA%s\n", i, sta[i]/1e6, dur[i], en[i]*1000, ist[i]*1000, (cut && i == n) ? "  (abgeschnitten, nicht gemittelt)" : ""
+    printf "Fenster %d: start %8.3f s  dauer %8.1f ms  E %8.3f mJ  Iavg %7.3f mA%s\n", i, sta[i]/1e6, dur[i], en[i]*1000, ist[i]*1000, skip[i] ? "  (abgeschnitten, nicht gemittelt)" : ""
+    if (!skip[i]) { m++; se += en[i]; sd += dur[i] }
   }
-  m = n - cut
-  for (i = 1; i <= m; i++) { se += en[i]; sd += dur[i] }
   if (m > 0) printf "Mittel: %d Fenster, dauer %.1f ms, E pro Fenster %.3f mJ (= %.3f uWh)\n", m, sd/m, se/m*1000, se/m*1000/3.6
 }' "$1"

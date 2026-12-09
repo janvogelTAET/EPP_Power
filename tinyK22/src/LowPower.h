@@ -16,13 +16,16 @@
 /* low power modes */
 #define LP_WAIT_MODE  1
 #define LP_STOP_MODE  2
+#define LP_VLPS_MODE  3 /* very low power stop */
 
 #if 0
   #define LP_LOW_POWER_MODE   LP_RUN_MODE  /* normal run mode, no low power modes */
-#elif 1
-  #define LP_LOW_POWER_MODE   LP_WAIT_MODE /* wait mode with WFI, interrupt will wake us up */
+#elif 0
+  #define LP_LOW_POWER_MODE   LP_WAIT_MODE /* wait mode with WFI, interrupt will wake us up (JV-T3) */
 #elif 0
   #define LP_LOW_POWER_MODE   LP_STOP_MODE /* stop mode, interrupt will wake us up */
+#elif 1
+  #define LP_LOW_POWER_MODE   LP_VLPS_MODE /* very low power stop, interrupt will wake us up (JV-T4) */
 #endif
 
 /* 1: workerJob schlaeft die 500 ms in LP_LOW_POWER_MODE, LPTMR0 weckt (LP_SleepMs).
