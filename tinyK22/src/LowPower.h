@@ -42,6 +42,10 @@
 #define LP_LPTMR_CLK_LPO       (2) /* LPO 1 kHz, laeuft in allen Modi, Quarz in VLPS aus (JV-T10) */
 #define LP_CONFIG_LPTMR_CLK    LP_LPTMR_CLK_LPO
 
+/* Nur Diagnose (JV-T11): 1 = nach dem Sicherheitsgurt dauerhaft in VLLS0 (K22 fast stromlos),
+ * es laufen keine Jobs mehr. Misst den Grundverbrauch des Boards. 0 = normaler Betrieb. */
+#define LP_CONFIG_DIAG_VLLS0   (0)
+
 void LP_EnterLowPowerMode(void);
 
 #if LP_CONFIG_USE_LP_TIMER

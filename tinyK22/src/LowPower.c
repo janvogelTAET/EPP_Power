@@ -186,4 +186,16 @@ void LP_Init(void) {
   #if LEDS_CONFIG_HAS_BLUE_LED
     LEDS_Off(LEDS_BLUE);
   #endif
+#if LP_CONFIG_DIAG_VLLS0
+  { /* Diagnose: K22 in VLLS0, Aufwachen nur per Reset/Power-On */
+    const smc_power_mode_vlls_config_t vllsConfig = {
+      .subMode = kSMC_StopSub0,
+      .enablePorDetectInVlls0 = false,
+    };
+    SMC_SetPowerModeProtection(SMC, kSMC_AllowPowerModeAll); /* falls noch nicht geschehen (write-once) */
+    SMC_PreEnterStopModes();
+    (void)SMC_SetPowerModeVlls(SMC, &vllsConfig);
+    for(;;) {} /* nicht erreicht */
+  }
+#endif
 }
