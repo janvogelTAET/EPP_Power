@@ -1,0 +1,219 @@
+# Laborjournal EPP Power: Energie pro workerJob
+
+Team: …
+Ziel laut Aufgabe (Folien Teil 1): Energie der Blinky-Projekte auf tinyK22 (K22FN512) und LPC804 bei **gleicher Funktion** senken, gemessen mit MCU-Link Pro / LinkServer.
+
+Konvention in diesem Dokument: Jede Aussage hat einen **Beleg** (Datei:Zeile, Folie, Manual, Messdatei oder Rechnung). Was nicht belegt ist, steht unter „Offene Punkte“.
+
+Mess-IDs: `<Kürzel>-<Board><Nr>`, z. B. `FK-L0` (Felix, LPC804, Baseline). L = LPC804, T = tinyK22. Im Fliesstext bedeutet „L0“ usw. die Messung von Felix. Jede Person misst auf ihren eigenen Boards; Vergleiche (Δ zur Baseline) immer gegen die Baseline **desselben Boards**.
+
+---
+
+## 1. Messgrösse: was ist „ein workerJob“?
+
+Ablauf laut `src/application.c` (in beiden Projekten identisch, geprüft mit `diff`):
+
+| Schritt | Code | Beleg |
+|---|---|---|
+| Trigger-Pin high (Messung startet) | `Trigger_Assert()` | `lpc804/src/application.c:18` |
+| 1 ms warten, LED an, 1 ms warten, LED aus | `McuWait_WaitOSms(1)` ×2 | `application.c:19,26` |
+| 500× Selection Sort auf 15 Elementen | `for(int i=0; i<500; i++)` | `application.c:48` |
+| 500 ms warten | `McuWait_WaitOSms(500)` | `application.c:51` |
+| LED an, 1 ms, LED aus, Trigger low (Messung endet) | `Trigger_Deassert()` | `application.c:26,33` |
+| 3000 ms Pause (ausserhalb Messfenster) | `McuWait_WaitOSms(3000)` | `application.c:66` |
+
+Gemessen wird nur, solange der Trigger high ist (`--trigger level-high`). **Messgrösse = Energie pro Trigger-Fenster = Energie pro workerJob.**
+
+### Warten ist aktives Warten
+
+- `McuLib_CONFIG_SDK_USE_FREERTOS` ist 0, also bare-metal (`lpc804/src/IncludeMcuLibConfig.h:22`).
+- Ohne RTOS ist `McuWait_WaitOSms(ms)` als `McuWait_Waitms(ms)` definiert (`McuLib/src/McuWait.h:231`), die Kommentarzeile dort lautet „busy/blocking wait“.
+- `McuWait_Waitms` wiederholt `ms`-mal eine Zyklen-Warteschleife von 1 ms, berechnet aus `SystemCoreClock` (`McuLib/src/McuWait.c:342-356`, `McuWait.h:109`).
+- Die vorhandene Low-Power-Funktion `LP_EnterLowPowerMode()` wird nirgends im Ablauf aufgerufen. Einziger Aufruf aus dem LowPower-Modul ist `LP_Init()` (`platform.c:35`); `lp_loop()` ist mit `#if 0` deaktiviert (`lpc804/src/LowPower.c`, Ende von `LP_Init`).
+
+---
+
+## 2. Messaufbau
+
+### 2.1 LPC804 (auf dem MCU-Link Pro): aufgebaut und verifiziert am 08.12.2026
+
+| Verbindung | Zweck | Beleg |
+|---|---|---|
+| Jumper J10 entfernt | sonst Speisung direkt, an der Messung vorbei | J10 = VDDIO-Auswahl LPC804, 1-2 = 3.3 V, 2-3 = 1.8 V (UM11673 Kap. 4.8, Tab. 1) |
+| J10 3.3-V-Pin → J9 Pin 1 („In“) | Speisung in den Messpfad | J9 Pin 1 = Speisungsseite, Pin 3 = Targetseite (UM11673 Kap. 4.4) |
+| J9 Pin 3 („Out“) → J10 mittlerer Pin (VDD_LPC804) | gemessener Strom zum LPC804 | Schema MCU-Link Pro: J10 Pin 2 = VDD_LPC804; Foto Folie 18 (Teil 2) |
+| LPC804 PIO0_9 (J12) → J19 Pin 13 „Trg“ | Trigger | Trigger-Pin PIO0_9: `lpc804/src/trigger.c:15-16`; J19 Pin 13 = „Energy Measurement trigger“ (UM11673 Tab. 2) |
+| J6 („Trgt Pwr“) offen | sonst Speisung über SWD-Kabel möglich | J6 = „Insert to power target from MCU-Link Pro“ (UM11673 Tab. 1, Kap. 4.2); Schema-Kommentar zu J10: „or leave open and power via JTAG debug interface connector“ |
+| Range-Jumper J16/J17/J18 auf 50 mA | Auflösung 200 nA bis 400 µA, 5 µA darüber, 1 % | UM11673 Tab. 3 |
+| Flachbandkabel J7 („Target“) ↔ J11 („LPC804“) | SWD zum Flashen | J7 = SWD zum Target, J11 = SWD des LPC804 (UM11673 Tab. 1) |
+
+**Verifikation des Aufbaus:** LinkServer meldet `Target voltage (auto-read): 3.29 V`, und der LPC804 läuft mit offenem J6 (Messung L0 enthält Trigger-Fenster). Der LPC804 wird also über den J9-Pfad gespeist.
+
+**Stolperstein:** Die Beschriftung „1V8“ steht beim mittleren Pin von J10, gehört aber zum äusseren Pin. Der mittlere Pin ist VDD_LPC804 (Schema).
+
+### 2.2 tinyK22: aufgebaut und verifiziert am 08.12.2026
+
+Laut Folie 19 (Teil 2): J10-Jumper weg (LPC804 stromlos), J10 3.3 V → J9 In, J9 Out → tinyK22 Pin 41 (+3V3), J9 GND → tinyK22 Pin 40 (GND); Pinbelegung laut Folie 15. Zusätzlich: Trigger PTE1 (`tinyK22/src/trigger.c:22-23`) = tinyK22 Pin 37 (Folie 15) → J19 Pin 13. Range-Jumper 350 mA. Kein USB am tinyK22 während der Messung. Verifikation: `Target voltage (auto-read): 3.28 V`, 6 Trigger-Fenster in T0.
+
+Was an der gemessenen +3V3-Leitung hängt (Schema Folie 14, Teil 2): K22 (VDD, VDDA, VBAT über Diode D3). Der Debug-Chip K20 (IC1) hängt an einer **eigenen** Leitung +3V3_PRG aus seinem internen Regler (VOUT33), gespeist vom PRG-USB; er ist ohne PRG-USB also nicht im Messpfad. JP1 („Cut for low power (no programmer)“) verbindet die PRG-USB-5V mit der Board-5V. Ob über die SWD-Leitungen zwischen K22 und dem stromlosen K20 Strom fliesst (Schutzdioden, Folien Teil 4 „Speisung: interne Schutzdioden“), ist nicht geprüft: **offen**. Die Folie zeigt Board V1.3; ob euer Board (USB-C-Version) identisch verdrahtet ist, ist nicht geprüft.
+
+### 2.3 Werkzeuge
+
+- LinkServer 26.9.130, MCU-Link Pro Firmware CMSIS-DAP V3.174 (Flash-Log 08.12.)
+- Build im DevContainer: `cmake --preset Debug` + `cmake --build --preset app-debug` (LPC804); `cmake --preset debug` + `cmake --build --preset debug` (tinyK22)
+- Flashen LPC804: `LinkServer flash LPC804 load build/Debug/epp-lpc804.s19`
+
+---
+
+## 3. Messmethode und Auswertung
+
+1. Messen: `LinkServer measure report -s current -t 15 -v auto --trigger level-high -i 1 --output-bin <ID>.bin`
+2. CSV erzeugen: `LinkServer measure report --offline <ID>.bin.zip --output-csv <ID>.csv`
+3. Pro Fenster auswerten: `bash analyze_windows.sh <ID>.csv`. Das Skript trennt die Samples an Zeitlücken > 1 ms (die CSV enthält nur Samples bei Trigger high) und integriert P·dt pro Fenster.
+
+**Die Summary-Energie von LinkServer ist bei Trigger-Messung nicht die Energie der Fenster.** Nachgerechnet an L0:
+
+| Grösse | Wert | Herkunft |
+|---|---|---|
+| Samples mit Trigger high | 147 907 bei 50 kS/s = 2.958 s | LinkServer-Summary |
+| Ø Leistung | 6.14 mW | LinkServer-Summary |
+| 6.14 mW × 2.958 s | 18.16 mJ = **5.05 µWh** | gleich dem letzten Periodenwert `E = 5.05 µWh` im Live-Output |
+| 6.14 mW × 12.409 s (Gesamtdauer) | 76.2 mJ = 21.2 µWh | entspricht ungefähr der Summary `E = 21.64 µWh` (live) bzw. 21.33 µWh (offline) |
+| Summe der 3 Fenster aus CSV | 3 × 6.056 mJ = 18.17 mJ | `analyze_windows.sh` |
+
+Fazit: Die Summary-Energie skaliert mit der Gesamtdauer (inklusive Pausen ohne Samples) und wird **nicht verwendet**. Verwendet wird die Energie pro Fenster aus der CSV. Umrechnung: 1 µWh = 3.6 mJ.
+
+---
+
+## 4. Messungen
+
+| ID | Datum | Wer (Boards) | Board | Änderung | Build (effektiv) | Takt | Vdd | Fenster | Fensterdauer [ms] | Ø I [mA] | **E pro Job [mJ]** | Δ zu Baseline | Dateien |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| FK-L0 | 08.12.2026 | Felix | LPC804 | Baseline, Originalcode | Debug, -O0 | 15 MHz | 3.29 V | 3 | 986.0 | 1.865 | **6.056** | – | `lpc804/measurements/L0_baseline.bin.zip` (CSV lokal erzeugen) |
+| FK-L1 | 08.12.2026 | Felix | LPC804 | Vdd 1.8 V (J9 In an J10 1V8-Pin), Code/Build wie L0 | Debug, -O0 | 15 MHz | 1.81 V | 2 | 985.8 | 1.559 | **2.777** | **−54.1 %** | `lpc804/measurements/L1_1v8.bin.zip` (CSV lokal erzeugen) |
+| FK-T0 | 08.12.2026 | Felix | tinyK22 | Baseline, Originalcode | debug, -O0 | 120 MHz (HSRUN) | 3.28 V | 6 | 519.9 | 32.11 | **54.75** | – | `tinyK22/measurements/T0_baseline.bin.zip` (CSV lokal erzeugen) |
+
+L0 Einzelwerte (`analyze_windows.sh`): 6.059 / 6.054 / 6.056 mJ, Dauer 986.2 / 985.9 / 986.0 ms. Streuung ±0.05 %.
+L1 Einzelwerte: 2.777 / 2.777 mJ, Dauer 985.9 / 985.6 ms, Pause 4.724 s.
+
+T0 Einzelwerte: 54.730 / 55.421 / 54.926 / 54.734 / 53.695 / 54.976 mJ (Streuung −1.9 % / +1.2 % um den Mittelwert), Dauer 520.3 ms (Fenster 5: 518.1 ms), Pausen 3.004 s (vor Fenster 5: 2.104 s). Fenster 5 weicht ab, Ursache unbekannt; Mittel ohne Fenster 5: 54.957 mJ (+0.4 %). Verwendet wird der Mittelwert über alle 6 Fenster. Die grössere Streuung als beim LPC804 passt zum 350-mA-Bereich (oberhalb 1.5 mA: 20 µA Auflösung, 5 % Genauigkeit statt 1 %, UM11673 Tab. 3).
+T0 Aufbau: wie 2.2, Range-Jumper 350 mA, Flashen vorher per J-Link über tinyK22-USB (Log: „Contents already match“, also war bereits der Originalcode drauf), danach USB getrennt.
+
+Hinweis LinkServer: Mit `-t 15` lief L0 12.4 s (3 Fenster), L1 6.7 s (2 Fenster). Wie `-t` bei Trigger-Messung genau zählt, ist nicht geklärt; für die Auswertung zählt nur die Energie pro Fenster.
+
+Belege für die Build/Takt-Spalten von L0:
+- -O0: Debug-Kompilierzeile von `application.c` enthält `-O0 -Og -O0` (`build/Debug/build.ninja`); bei GCC gilt die letzte `-O`-Option.
+- 15 MHz: `BOARD_BootClockRUN()` setzt `SystemCoreClock = BOARD_BOOTCLOCKRUN_CORE_CLOCK` = 15000000 (`lpc804/board/clock_config.c:76`, `clock_config.h:41`), Quelle FRO (`clock_config.c:67-69`). Der Wert stammt aus der generierten Clock-Konfiguration; mit einem Oszilloskop nachgemessen ist er nicht.
+
+---
+
+## 5. Befunde
+
+### B1: Auf dem LPC804 dauert jedes Warten Faktor ~1.58 zu lange
+
+**Beobachtung (L0):** Pause zwischen den Fenstern 4.725 s / 4.726 s, Fensterabstand 5.711 s, Fensterdauer 986 ms.
+
+**Herleitung:**
+- Zwischen `Trigger_Deassert()` und dem nächsten `Trigger_Assert()` läuft nur `McuWait_WaitOSms(3000)` (`application.c:33, 66, 18`). Faktor k = 4.725 s / 3.000 s = **1.575**.
+- Im Fenster liegen 1 + 1 + 500 + 1 = 503 ms nominales Warten (`application.c:19, 26, 51`). Alle Wartezeiten nutzen dieselbe 1-ms-Schleife (`McuWait.c:351-356`), also gilt derselbe Faktor: 503 ms × 1.575 = 792 ms.
+- Rest: 986 ms − 792 ms = **~194 ms** für Sortieren plus Funktionsaufrufe (abgeleitet, nicht direkt gemessen).
+
+**Ursache im Code:** Der LPC804 hat keinen Zyklenzähler (Cortex-M0+; Zähler nur ab M3: `McuLib/config/McuWaitconfig.h`, `McuWait_CONFIG_USE_CYCLE_COUNTER`). Die Warteschleife zählt deshalb NOP-Befehle. Die Korrektur dafür ist im Projekt ausgeschaltet:
+
+```c
+/* LPC804 is not able to execute a NOP in a single CPU cycle by default */
+#if 0
+  #define McuWait_CONFIG_NOF_CYCLES_FOR_NOP_MUL   (6)
+  #define McuWait_CONFIG_NOF_CYCLES_FOR_NOP_DIV   (10)
+#endif
+```
+(`lpc804/src/IncludeMcuLibConfig.h:71-75`)
+
+Die Richtung (zu langsam) ist damit belegt. Mit aktivierter Korrektur wäre der Faktor 10/6 = 1.67 zu erwarten; gemessen ist 1.575. Den exakten Faktor kann man aus dem Code nicht ableiten.
+
+**Konsequenz:** Die Baseline wartet effektiv ~790 ms statt 500 ms. Ein Ersatz durch einen Hardware-Timer (WKT) verkürzt das Fenster also aus zwei Gründen: korrektes Timing und Schlaf statt aktivem Warten. Im Bericht beides getrennt ausweisen, z. B. mit einer Zwischenmessung „nur Timing korrigiert“.
+
+### B2: Release-Build des LPC804 ist effektiv auch -O0
+
+- `CMakeLists.txt:98` setzt `-O0` per `add_compile_options` für alle Build-Typen.
+- Release-Flags `-Os -flto` (`arm-none-eabi-gcc.cmake:98`) stehen in der Kompilierzeile **davor**. Geprüft am 08.12. mit `cmake --preset Release`: Kompilierzeile von `application.c` enthält `-O0 -Os -flto -O0`. Die letzte `-O`-Option gilt.
+- Für den Compiler-Vergleich muss das `-O0` in `CMakeLists.txt:98` entfernt oder ersetzt werden.
+- Zum Vergleich tinyK22 Release: `-O3 -O3 -O3 -Os`, effektiv **-Os** (geprüft mit `cmake --preset release`).
+
+### B3: LED-Strom des LPC804 vermutlich nicht im Messpfad
+
+- LEDs: rot PIO0_12, grün PIO0_13 (`lpc804/src/leds_config.h:17,23`; UM11673 Tab. 5).
+- Schema MCU-Link Pro, Kommentar bei den LEDs: „Power LEDs from 3.3V to work when VDD_LPC804 is 1.8V“.
+- Die LEDs werden also aus 3.3 V gespeist, nicht aus VDD_LPC804. Die genaue Schaltung ist aus dem Schema-Text nicht ablesbar. Deshalb **offen**, ob ein Teil des LED-Stroms trotzdem über den Pin aus VDD_LPC804 fliesst.
+
+### B4: Vorhandene Low-Power-Unterstützung LPC804
+
+- Modus „Sleep“ gewählt (`lpc804/src/LowPower.h:18`).
+- `LP_EnterLowPowerMode()`: WKT-Wake-up konfigurieren, Takt auf FRO18M, schlafen, `BOARD_InitBootClocks()`, WKT stoppen (`lpc804/src/LowPower.c`).
+- WKT-Timeout fix 1000 ms (`LowPower.c:45`), für den workerJob wären 500 ms nötig.
+- Safety Belt: 5 × 1 s Blinken in `LP_Init()` vor allem anderen (`LowPower.c:355-365`), wird vor `Trigger_Init()` aufgerufen (`platform.c:35,37`), liegt also ausserhalb jedes Messfensters.
+
+### B5: tinyK22 Firmware-Stand (für T-Messungen)
+
+- Takt: `BOARD_InitBootClocks()` ruft `BOARD_BootClockHSRUN()` auf, 120 MHz (`tinyK22/board/clock_config.c:81`, `clock_config.h:110`).
+- `LowPower.h`: STOP-Mode gewählt, `LP_CONFIG_USE_LP_TIMER (0)`. Zu diesem Flag gibt es keinen Code (einziges Vorkommen `tinyK22/src/LowPower.h:26`).
+- LPTMR-Treiber wird nicht gebaut: `fsl_lptmr.c` fehlt in `build/debug/build.ninja`, `cmake/config.cmake` enthält `driver_smc`, aber kein `driver_lptmr`.
+- `McuWait` auf dem K22 nutzt den Zyklenzähler (Cortex-M4, `McuWaitconfig.h`), B1 gilt dort also nicht automatisch. Prüfen bei T0.
+
+---
+
+### B6: Vdd 3.3 V → 1.8 V spart 54 %, aber weniger als die U²-Faustregel
+
+| Grösse | L0 (3.29 V) | L1 (1.81 V) | Verhältnis L0/L1 |
+|---|---|---|---|
+| Spannung | 3.29 V | 1.81 V | 1.82 |
+| Ø Strom | 1.865 mA | 1.559 mA | 1.20 |
+| Energie pro Job | 6.056 mJ | 2.777 mJ | 2.18 |
+| Fensterdauer | 986.0 ms | 985.8 ms | 1.00 |
+
+- Faustregel P_dyn ~ C·U²·f (Folien Teil 4: „Spannung: quadratisch“) würde Faktor 1.82² = 3.3 ergeben. Gemessen: 2.18.
+- Erklärung aus dem Datenblatt: VDD versorgt beim LPC804 den **internen Core-Spannungsregler** (LPC804-Datenblatt, Pinbeschreibung VDD und Blockschaltbild „Voltage Regulator“). Der Core läuft also nicht direkt an VDD, seine Spannung ändert sich mit VDD nicht. Damit bleibt der Strom ungefähr gleich und die Leistung skaliert ungefähr linear mit VDD (Faktor 1.82); die U²-Regel gilt für die Core-Spannung, nicht für die Speisung vor einem Regler.
+- Der Strom sinkt trotzdem um 16 %. Woher dieser Anteil kommt (I/O, analoge Blöcke, Regler), geht aus dem Datenblatt nicht hervor: **offen**.
+- Fensterdauer unverändert: Der Takt (FRO) hängt nicht von VDD ab, die Funktion bleibt zeitlich gleich.
+
+### B7: Referenzwerte aus dem LPC804-Datenblatt (Tabelle 12, typisch, 25 °C, VDD 3.3 V)
+
+| Modus | Bedingung | IDD typ. |
+|---|---|---|
+| Active | 15 MHz, `while(1){}` aus Flash, Peripherie aus, BOD aus | 1.3 mA |
+| Sleep | 15 MHz | 0.6 mA |
+| Deep-sleep | | 100 µA |
+| Power-down | | 6 µA |
+| Deep power-down | | 0.15 µA |
+
+Gemessen in L0: 1.87 mA aktiv. Die Datenblattwerte gelten mit allen Pins als Ausgang low, ohne Pull-ups und ohne aktive Peripherie (Fussnoten 3-6), sind also nicht direkt vergleichbar. Für die Planung von L3: Sleep halbiert den Strom in der Wartephase nur etwa, Deep-sleep/Power-down liegen um Grössenordnungen tiefer.
+
+### B8: tinyK22 Baseline: Timing korrekt, Wartezeit dominiert
+
+- Pause 3.004 s bei nominal 3000 ms: Auf dem K22 stimmt das Timing (Zyklenzähler, Cortex-M4: `McuWaitconfig.h`), B1 tritt hier nicht auf.
+- Fenster 520.3 ms bei 503 ms nominalem Warten: ~17 ms für Sortieren und Aufrufe (abgeleitet).
+- Der Strom ist im Fenster flach (28–36 mA); damit entfallen grob 503/520 = **~97 % der Job-Energie auf aktives Warten**, ~3 % auf das Sortieren (abgeleitet unter Annahme konstanter Leistung). Compiler-Optimierung allein kann also höchstens etwa diese 3 % beeinflussen, solange gewartet statt geschlafen wird.
+- tinyK22 braucht pro Job 54.75 mJ, der LPC804 6.06 mJ (Faktor 9.0).
+
+## 6. Offene Punkte (nicht belegt)
+
+- tinyK22: Abweichendes Fenster 5 in T0 (Ursache unbekannt).
+- tinyK22: Strom über SWD-Leitungen in den stromlosen K20 (B8 bzw. 2.2).
+
+- Ursache der 16 % Stromreduktion bei 1.8 V (B6).
+- Ob die grüne LED bei 1.8 V noch sichtbar blinkt (Funktion), noch zu bestätigen.
+
+- Exakte Ursache des Faktors 1.575 (B1); direkte Messung der Sortierdauer.
+- Ob LED-Strom des LPC804 im Messpfad liegt (B3); Prüfidee: Messung mit/ohne LED-Aufruf.
+- Ob am Netz VDD_LPC804 weitere Lasten aktiv sind: Das Schema nennt „Dummy loads so simulate varying current consumption“ im LPC804-Bereich; deren Zustand ist aus dem Schema-Text nicht ablesbar.
+- tinyK22: Aufbau, T0, Verhalten HSRUN → STOP (im K22 Reference Manual prüfen).
+
+## 7. Nächste Messungen (geplant)
+
+| ID | Änderung | erwarteter Effekt (Hypothese) |
+|---|---|---|
+| L1 | Vdd 1.8 V statt 3.3 V (nur Kabel an J9 In umstecken) | Leistung sinkt, P_dyn ~ U² |
+| L2 | Nur Timing korrigiert: NOP-Korrektur in `IncludeMcuLibConfig.h:72` aktivieren (`#if 0` → `#if 1`), sonst nichts | Wartezeiten näher an nominal, Fenster kürzer als 986 ms; Energie sinkt ohne Low-Power |
+| L3 | WKT + Sleep-Modus in Phase B | Strom in Phase B deutlich tiefer |
+| L4 | Compiler -Os (nach Fix B2) | Sortierphase kürzer |
+| T0 | tinyK22 Baseline | Referenz |

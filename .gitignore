@@ -25,3 +25,6 @@ compile_commands.json
 Thumbs.db
 desktop.ini
 *~
+
+# Mess-CSV: gross, jederzeit aus .bin.zip erzeugbar
+**/measurements/*.csv

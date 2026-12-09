@@ -32,11 +32,31 @@ frischen Klonen die beiden Ordner aus `epp-template-projects.zip` in
 | tinyK22 | `cmake --preset debug` | `cmake --build --preset debug` |
 | lpc804 | `cmake --preset Debug` | `cmake --build --preset app-debug` |
 
-## Messen (Windows)
+## Flashen, Messen, Auswerten (Windows-PowerShell im Repo-Ordner)
 
+Voraussetzung: **NXP LinkServer ≥ 26.9**. Ältere Versionen (z. B. 1.6.133) kennen den Befehl `measure` nicht. `epp.ps1` sucht die neueste Version in `C:\nxp\LinkServer_*` und J-Link in `C:\Program Files\SEGGER\JLink*` selbst (Override: `$env:EPP_LINKSERVER`, `$env:EPP_JLINK_DIR`). Für die Auswertung braucht es `bash` aus Git for Windows. GDB-Server vor dem Messen schliessen.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\epp.ps1 flash lpc804            # oder: flash lpc804 release
+powershell -ExecutionPolicy Bypass -File .\epp.ps1 flash tinyk22           # USB an tinyK22-PRG-Buchse, J9-Out-Kabel vorher ab!
+powershell -ExecutionPolicy Bypass -File .\epp.ps1 measure lpc804 FK-L2    # misst 15 s, speichert measurements\FK-L2.bin.zip, wertet aus
+powershell -ExecutionPolicy Bypass -File .\epp.ps1 analyze lpc804 FK-L2    # Auswertung erneut
 ```
-& "C:\nxp\LinkServer_1.6.133\LinkServer.exe" measure report -s current -t 6.0 -v auto -i 1.5
-```
+
+Messaufbau (Verdrahtung, Jumper): `Laborjournal.md`, Abschnitt 2. Die Summary-Energie von LinkServer **nicht** verwenden (bezieht sich auf die ganze Laufzeit inkl. Pausen); massgebend ist „E pro Fenster“ aus der Auswertung. Ergebnis als Zeile in `Laborjournal.md`, Abschnitt 4, eintragen.
+
+## Doku und Zusammenarbeit
+
+| Datei | Inhalt |
+|---|---|
+| `Laborjournal.md` | Messaufbau, alle Messungen, Befunde mit Belegen |
+| `epp.ps1`, `analyze_windows.sh` | Flashen/Messen/Auswerten, Energie pro Trigger-Fenster |
+| `CLAUDE.md` | Arbeitsregeln für Claude-Sessions im Team |
+| `*/measurements/<ID>.bin.zip` | Rohdaten der Messungen (CSV lokal erzeugen, nicht committen) |
+
+- Vor dem Arbeiten `git pull`, kleine Commits, danach `git push`.
+- Mess-IDs mit Kürzel (`FK-L2`), damit keine Konflikte im Journal entstehen.
+- Jede Person misst auf ihren eigenen Boards; Δ immer gegen die Baseline desselben Boards.
 
 ## Anpassungen gegenüber der Vorlage
 
