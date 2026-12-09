@@ -1,0 +1,5 @@
+r
+loadfile build\debug\epp-tinyK22.hex
+r
+g
+qc
