@@ -285,3 +285,6 @@ Gemessen in L0: 1.87 mA aktiv. Die Datenblattwerte gelten mit allen Pins als Aus
 | T2 | RUN 80 MHz statt HSRUN 120 MHz (`PL_CONFIG_CLOCK PL_CLOCK_RUN_80_MHZ`, Code vorhanden seit `84f9f28`) | Voraussetzung für Low-Power (B9); Strom beim aktiven Warten tiefer, Fensterdauer gleich |
 | T3 | 500 ms Warten in WAIT + LPTMR statt aktivem Warten | Strom in Phase B tiefer (Core-Takt aus) |
 | T4 | STOP (bzw. VLPS) + LPTMR statt WAIT, inkl. PEE-Rückschaltung | Strom in Phase B nochmals deutlich tiefer |
+| JV-T13 | **Stand 09.12.2026: gebaut und committet (`52d9f08`), noch nicht gemessen.** `selectionSort` aus dem RAM (`SORT_CONFIG_RUN_FROM_RAM 1` in `tinyK22/src/SelectionSort.h`), sonst wie JV-T10 (`-Os`, LPO). Bauen `cmake --build --preset release`, flashen `epp.ps1 flash tinyk22 release`, messen `epp.ps1 measure tinyk22 JV-T13`. Vergleich mit JV-T10 (aktiv 11.44 ms, 1.993 mJ) | Sortierphase (ca. 8.8 ms) deutlich kürzer, falls Flash-Wartezyklen der Engpass sind (JV-T12) |
+| JV-T14 | Marker: die 3 × 1 ms aktives Warten in `blink()` (`application.c`) durch Schlafen ersetzen | aktive Phase ca. 3 ms kürzer (Fensterdauer bleibt) |
+| JV-T15 | Board-Grundstrom (JV-T11, 0.64 mA) im kleineren MCU-Link-Messbereich kontrollieren (Offset des 350-mA-Bereichs?) und Verbraucher im Schema suchen | Klärt den grössten verbleibenden Posten (ca. 55 % der Energie) |
