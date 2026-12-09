@@ -7,6 +7,81 @@ Konvention in diesem Dokument: Jede Aussage hat einen **Beleg** (Datei:Zeile, Fo
 
 Mess-IDs: `<Kürzel>-<Board><Nr>`, z. B. `FK-L0` (Felix, LPC804, Baseline). L = LPC804, T = tinyK22. Im Fliesstext bedeutet „L0“ usw. die Messung von Felix. Jede Person misst auf ihren eigenen Boards; Vergleiche (Δ zur Baseline) immer gegen die Baseline **desselben Boards**.
 
+
+---
+
+## 0. Zusammenfassung (Stand 09.12.2026)
+
+Dieser Abschnitt fasst die Ergebnisse zusammen. Die Belege stehen in den Abschnitten 4 (Messungen) und 5 (Befunde); die IDs verweisen dorthin.
+
+### 0.1 Ergebnis tinyK22
+
+| Aufbau | Ausgangspunkt | bester Stand | Reduktion |
+|---|---|---|---|
+| Jan (Board + MCU-Link) | JV-T0, Original: **55.71 mJ** | JV-T12: 1.979 mJ (JV-T10: 1.993 mJ) | **−96.4 %** |
+| Felix (Board + MCU-Link) | FK-T10, Firmware wie JV-T10: **1.233 mJ** | FK-T17: **ca. 0.685 mJ** (gemessen 0.661 mJ, Fensterende korrigiert) | **−44 %** zusätzlich |
+
+Gegen die Original-Messung auf Felix' Board (FK-T0, 54.75 mJ) entspricht FK-T17 einer Reduktion um ca. **98.7 %** (Faktor ca. 80). Ob FK-T0 mit demselben MCU-Link gemessen wurde wie FK-T10…T17, ist noch zu bestätigen (B11: Werte hängen vom Aufbau ab).
+
+Funktion in allen übernommenen Schritten unverändert: 500 × Selection Sort, 500 ms Wartezeit, LED-Marker je 1 ms. Geprüft über Fensterdauer, Stromverlauf (Marker-Stufen, Sortierphase) und Disassembly (Abschnitt 4 und B10).
+
+![tinyK22: Energie pro workerJob je Schritt](docs/tinyk22_energie.png)
+
+Grafik erzeugt mit `python docs/plot_tinyk22.py` aus den Werten von Abschnitt 4.
+
+### 0.2 Übernommene Massnahmen (tinyK22)
+
+| Schritt | Massnahme | Wirkung | Warum es wirkt | Belege |
+|---|---|---|---|---|
+| 1 | Release-Build `-Os` | −5 % | kürzere Sortierphase (17 → 7 ms); klein, weil das Warten dominiert | JV-T1, B10 |
+| 2 | 80 MHz RUN statt 120 MHz HSRUN | −35 % | weniger Strom beim aktiven Warten; vor allem **Voraussetzung**: aus HSRUN ist kein Low-Power-Modus erreichbar | JV-T2, B9 |
+| 3 | 500 ms in WAIT statt aktiv warten, LPTMR weckt | −41 % zu Schritt 2 | Core-Takt aus, PLL/Bus/Flash laufen weiter | JV-T3 |
+| 4 | VLPS statt WAIT, danach PLL zurück auf PEE | −83 % zu Schritt 3 | fast alles schläft; **grösster Einzelschritt** | JV-T4 |
+| 5 | VLPS mit `-Os` | −30 % zu Schritt 4 | aktive Phase 28 → 11 ms, sie zählt jetzt | JV-T7 |
+| 6 | LPTMR am LPO statt am Quarz, Quarz im Schlaf aus | −19 % zu Schritt 5 | Quarz kostete im Schlaf ca. 0.30 mA | JV-T10 |
+| 7 | Marker-Wartezeiten (3 × 1 ms) in WAIT, PIT weckt | −6.7 % | 3 ms bei 11.3 statt 19.7 mA; VLPS ungeeignet (LPO zu grob, PLL-Neustart ca. 1 ms) | JV-T14 |
+| 8 | Vdd 1.8 V statt 3.3 V | ca. −41 % | K22-Strom fast unabhängig von Vdd (interner Regler), Leistung sinkt linear mit Vdd | FK-T16, B12 |
+| 7 + 8 | beides | ca. −44 % zu FK-T10 | | FK-T17 |
+
+### 0.3 Geprüft, aber ohne Nutzen (verworfen)
+
+| Versuch | Ergebnis | Erkenntnis | Belege |
+|---|---|---|---|
+| `-O3` statt `-Os` | ±0 bis +2.5 % | weniger Befehle, aber nicht schneller | JV-T6, JV-T12 |
+| `selectionSort` aus dem RAM | +7.6 % | gleich schnell, +16 % Strom; Flash-Wartezyklen sind nicht der Engpass | JV-T13 gegen FK-T10 |
+| Debug-Pins PTA0–4 im Schlaf abschalten | ±0 | nicht die Ursache des Schlafstroms | JV-T8 |
+| LPTMR am Slow IRC (32 kHz) | Firmware wacht nicht auf | nur ohne Debugger sichtbar | JV-T9 |
+| Modultakte abschalten | nicht gemessen | Register zeigen: Takte sind schon minimal (nur VREF/DMA offen) | B13 |
+| 4 MHz VLPR statt 80 MHz | 6.35 statt 36.3 mJ (bei aktivem Warten) | spart nur beim Warten; pro Takt kostet 4 MHz fast doppelt so viel Energie wie 80 MHz | JV-T5 |
+
+### 0.4 Erkenntnisse und Reflexion
+
+1. **Erst messen, wo die Energie hingeht.** Im Original sind ca. 97 % aktives Warten (B8). Compiler-Optimierung bringt erst etwas, wenn das Warten weg ist (JV-T1 −5 %, JV-T7 −30 %).
+2. **Schnell arbeiten, dann tief schlafen (Race-to-Sleep).** Langsamer Takt lohnt sich nicht: Grundstrom und statische Anteile laufen während der längeren aktiven Zeit mit (JV-T5).
+3. **Abhängigkeiten zwischen Massnahmen:** Ohne Taktwechsel 120 → 80 MHz kein VLPS (B9), ohne Weckquelle kein Schlaf, ohne PLL-Rückschaltung falscher Takt nach dem Aufwachen (JV-T4).
+4. **U²-Faustregel gilt für die Core-Spannung, nicht für die Speisung.** Beide MCUs haben einen internen Regler; der Strom bleibt bei 1.8 V fast gleich, die Leistung sinkt etwa linear mit Vdd (B6, B12).
+5. **Messwerte hängen vom Aufbau ab.** Gleiche Firmware: 1.993 mJ (Jan) gegen 1.233 mJ (Felix), Unterschied ganz im Schlafstrom (0.68 gegen 0.24 mA). Vergleiche nur innerhalb eines Aufbaus (B11).
+6. **Messtechnik selbst prüfen:** LinkServer-Summary-Energie ist bei Trigger-Messung unbrauchbar (Abschnitt 3); Range-Jumper wirken erst nach Neustart des MCU-Link (Abschnitt 4, JV-T1b); im 50-mA-Bereich treten beim tinyK22 Strompulse auf (JV-T13-50mA); bei 1.8 V endet das Trigger-Fenster zu früh (FK-T16/T17, Korrektur mit Aufnahme ohne Trigger).
+7. **Hypothesen mit genau einer Änderung pro Messung prüfen.** So wurden zwei plausible Vermutungen widerlegt (Flash als Engpass, Offset des 350-mA-Bereichs).
+
+### 0.5 Stand LPC804
+
+| ID | Änderung | E pro Job | Δ |
+|---|---|---|---|
+| FK-L0 | Original, 3.29 V | 6.056 mJ | – |
+| FK-L1 | Vdd 1.8 V | 2.777 mJ | −54 % |
+| FK-L3 | 500 ms schlafen, WKT weckt (Sleep-Modus) | gebaut, nicht gemessen | – |
+
+Offen: Timing-Fehler der Warteschleife (B1, Faktor 1.58), Release-Build effektiv `-O0` (B2), Deep-sleep/Power-down (Abschnitt 7).
+
+### 0.6 Für die Abgabe noch zu erledigen
+
+- Teamnamen oben eintragen.
+- Fotos des Messaufbaus (tinyK22 und LPC804 am MCU-Link) und Screenshots (z. B. LinkServer-Stromverlauf eines Fensters) ergänzen; die Folien verlangen „Notizen, Screenshots, Fotos“ (Teil 1, Folie 8).
+- FK-T0: Aufbau (welcher MCU-Link) bestätigen.
+- LPC804 messen (FK-L3 ff.) oder ausdrücklich als nicht abgeschlossen ausweisen.
+- Laborjournal als PDF exportieren; Präsentation (10 min + 5 min Fragen) nach den Kriterien Technik, Resultate, Kompetenz, Überzeugungskraft, Reflexion, Präsentationstechnik (Teil 1, Folie 8).
+
 ---
 
 ## 1. Messgrösse: was ist „ein workerJob“?
