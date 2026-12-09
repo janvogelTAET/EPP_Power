@@ -56,10 +56,27 @@ static void LP_RestorePllAfterStop(void) {
   }
 }
 
+#if LP_CONFIG_DISABLE_DEBUG_PINS_IN_STOP
+  #define LP_NOF_DEBUG_PINS  (5U) /* PTA0 SWD_CLK, PTA1 TDI, PTA2 TDO/SWO, PTA3 SWD_DIO, PTA4 NMI */
+#endif
+
 void LP_EnterVlpsMode(void) {
+#if LP_CONFIG_DISABLE_DEBUG_PINS_IN_STOP
+  uint32_t pcr[LP_NOF_DEBUG_PINS];
+
+  for (uint32_t i=0; i<LP_NOF_DEBUG_PINS; i++) {
+    pcr[i] = PORTA->PCR[i];
+    PORTA->PCR[i] = 0U; /* MUX=0: Pin abgeschaltet, kein Pull-up/-down */
+  }
+#endif
   SMC_PreEnterStopModes(); /* Interrupts sperren: ISR laeuft erst nach dem Aufwachen */
   (void)SMC_SetPowerModeVlps(SMC); /* kStatus_SMC_StopAbort: Interrupt war schon haengig, kein Fehler */
   LP_RestorePllAfterStop(); /* vor der ISR, damit diese schon wieder mit 80 MHz laeuft */
+#if LP_CONFIG_DISABLE_DEBUG_PINS_IN_STOP
+  for (uint32_t i=0; i<LP_NOF_DEBUG_PINS; i++) {
+    PORTA->PCR[i] = pcr[i]; /* SWD wieder herstellen */
+  }
+#endif
   SMC_PostExitStopModes();
 }
 #endif
@@ -77,9 +94,15 @@ void LP_EnterLowPowerMode(void) {
 }
 
 #if LP_CONFIG_USE_LP_TIMER
+#if LP_CONFIG_LPTMR_CLK_IRC32K
+/* LPTMR0 laeuft direkt mit MCGIRCLK = Slow IRC (IRCLKEN + IREFSTEN, laeuft auch in VLPS) */
+#define LP_TIMER_CLOCK_HZ    (32768U)        /* ein Tick = 30.5 us */
+#define LP_TIMER_MAX_MS      (1900U)         /* 16-Bit-Vergleichsregister: max. 65535 Ticks = 2.0 s */
+#else
 /* LPTMR0 laeuft mit OSCERCLK (8-MHz-Quarz) durch 256; fuer VLPS bleibt OSCERCLK per EREFSTEN an */
 #define LP_TIMER_CLOCK_HZ    (8000000U/256U) /* 31250 Hz, ein Tick = 32 us */
 #define LP_TIMER_MAX_MS      (2000U)         /* 16-Bit-Vergleichsregister: max. 65535 Ticks = 2.09 s */
+#endif
 
 static volatile bool lpTimerExpired;
 
@@ -107,20 +130,33 @@ void LP_SleepMs(uint32_t ms) {
 static void LP_InitTimer(void) {
   lptmr_config_t config;
 
-#if LP_LOW_POWER_MODE==LP_VLPS_MODE
+#if LP_CONFIG_LPTMR_CLK_IRC32K
+  /* Slow IRC als MCGIRCLK freigeben, auch im STOP/VLPS; Quarz-Ausgang nur im RUN */
+  CLOCK_SetInternalRefClkConfig(kMCG_IrclkEnable | kMCG_IrclkEnableInStop, kMCG_IrcSlow, 0U);
+#elif LP_LOW_POWER_MODE==LP_VLPS_MODE
   /* Quarz-Takt OSCERCLK auch im STOP/VLPS weiterlaufen lassen (sonst steht der LPTMR) */
   const oscer_config_t oscerConfig = {
     .enableMode = kOSC_ErClkEnable | kOSC_ErClkEnableInStop,
     .erclkDiv = 0U, /* OSCERCLK = 8 MHz */
   };
   OSC_SetExtRefClkConfig(OSC, &oscerConfig);
+#endif
+#if LP_LOW_POWER_MODE==LP_VLPS_MODE
   /* PMPROT ist nach Reset nur einmal beschreibbar; ohne Freigabe bricht VLPS ab */
   SMC_SetPowerModeProtection(SMC, kSMC_AllowPowerModeAll);
+  #if LP_CONFIG_DISABLE_DEBUG_PINS_IN_STOP
+  CLOCK_EnableClock(kCLOCK_PortA); /* fuer Zugriff auf PORTA->PCR, sonst HardFault */
+  #endif
 #endif
   LPTMR_GetDefaultConfig(&config);
+#if LP_CONFIG_LPTMR_CLK_IRC32K
+  config.prescalerClockSource = kLPTMR_PrescalerClock_0; /* K22: Takt 0 = MCGIRCLK */
+  config.bypassPrescaler = true;                         /* 32768 Hz direkt */
+#else
   config.prescalerClockSource = kLPTMR_PrescalerClock_3; /* K22: Takt 3 = OSCERCLK */
   config.bypassPrescaler = false;
   config.value = kLPTMR_Prescale_Glitch_7; /* durch 256 */
+#endif
   LPTMR_Init(LPTMR0, &config);
   LPTMR_EnableInterrupts(LPTMR0, kLPTMR_TimerInterruptEnable);
   EnableIRQ(LPTMR0_IRQn);

@@ -32,10 +32,19 @@
  * 0: Originalverhalten, 500 ms aktives Warten (McuWait). */
 #define LP_CONFIG_USE_LP_TIMER    		 (1) /* if using LPTMR0 as wake-up source, for WAIT or STOP mode */
 
+/* 1: PTA0..PTA4 (SWD/JTAG/NMI, nach Reset mit Pull-ups, fuehren teils zum stromlosen K20)
+ *    waehrend VLPS abschalten und danach wiederherstellen (Versuch JV-T8: kein Effekt). 0: unveraendert. */
+#define LP_CONFIG_DISABLE_DEBUG_PINS_IN_STOP  (0)
+
+/* Taktquelle fuer LPTMR0 im Schlaf:
+ * 0: OSCERCLK (8-MHz-Quarz / 256 = 31250 Hz), Quarz laeuft in VLPS weiter (JV-T7/T8)
+ * 1: MCGIRCLK Slow IRC (32.768 kHz intern), Quarz darf in VLPS aus (JV-T9) */
+#define LP_CONFIG_LPTMR_CLK_IRC32K  (1)
+
 void LP_EnterLowPowerMode(void);
 
 #if LP_CONFIG_USE_LP_TIMER
-/* ms im Low-Power-Modus schlafen, LPTMR0 (OSCERCLK 8 MHz / 256) weckt. Nicht aus HSRUN. */
+/* ms im Low-Power-Modus schlafen, LPTMR0 weckt (Takt siehe LP_CONFIG_LPTMR_CLK_IRC32K). Nicht aus HSRUN. */
 void LP_SleepMs(uint32_t ms);
 #endif
 
