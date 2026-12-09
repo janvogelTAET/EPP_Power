@@ -99,7 +99,7 @@ K22 über USB (JP1, Teil 5, Folie 66) und die Messung ist falsch.
 ## 5. Resultate
 
 **Massgebend ist die Energie pro Job mit Trigger** (JV-T0, JV-T2, JV-T5 im
-gemeinsamen [`Laborjournal.md`](../../Laborjournal.md), Abschnitt 4):
+gemeinsamen [`Messprotokoll.md`](../../Messprotokoll.md), Abschnitt 4):
 
 | ID | Takt | Fensterdauer | Ø I | E pro Job | Δ zu JV-T0 |
 |---|---|---|---|---|---|

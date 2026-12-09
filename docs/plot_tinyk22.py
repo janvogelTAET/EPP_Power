@@ -1,4 +1,4 @@
-# Erzeugt docs/tinyk22_energie.png aus den Werten in Laborjournal.md Abschnitt 4.
+# Erzeugt docs/tinyk22_energie.png aus den Werten in Messprotokoll.md Abschnitt 4.
 # Aufruf: python docs/plot_tinyk22.py
 import pathlib
 import matplotlib
@@ -6,7 +6,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import matplotlib.ticker
 
-# (ID, Kurzbeschreibung, E pro Job [mJ], Aufbau) aus Laborjournal.md Abschnitt 4
+# (ID, Kurzbeschreibung, E pro Job [mJ], Aufbau) aus Messprotokoll.md Abschnitt 4
 # Fuer FK-T16/FK-T17 der korrigierte Wert (Fensterende bei 1.8 V zu frueh, siehe Abschnitt 4).
 DATA = [
     ("JV-T0",  "Original: 120 MHz, aktives Warten, -O0",   55.71, "Jan"),
@@ -56,7 +56,7 @@ ax.tick_params(axis="y", length=0)
 handles = [plt.Line2D([], [], marker="o", linestyle="", markersize=8, color=c) for c in COLORS.values()]
 ax.legend(handles, ["Aufbau Jan (Board + MCU-Link)", "Aufbau Felix (Board + MCU-Link)"],
           fontsize=8, frameon=False, loc="lower right")
-fig.text(0.01, 0.01, "Vergleiche nur innerhalb eines Aufbaus (B11). Quelle: Laborjournal.md Abschnitt 4.",
+fig.text(0.01, 0.01, "Vergleiche nur innerhalb eines Aufbaus (B11). Quelle: Messprotokoll.md Abschnitt 4.",
          fontsize=7, color=TEXT2)
 fig.tight_layout(rect=(0, 0.03, 1, 1))
 out = pathlib.Path(__file__).with_name("tinyk22_energie.png")

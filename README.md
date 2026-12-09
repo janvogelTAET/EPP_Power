@@ -43,7 +43,7 @@ powershell -ExecutionPolicy Bypass -File .\epp.ps1 measure lpc804 FK-L2    # mis
 powershell -ExecutionPolicy Bypass -File .\epp.ps1 analyze lpc804 FK-L2    # Auswertung erneut
 ```
 
-Messaufbau (Verdrahtung, Jumper): `Laborjournal.md`, Abschnitt 2. Die Summary-Energie von LinkServer **nicht** verwenden (bezieht sich auf die ganze Laufzeit inkl. Pausen); massgebend ist „E pro Fenster“ aus der Auswertung. Ergebnis als Zeile in `Laborjournal.md`, Abschnitt 4, eintragen.
+Messaufbau (Verdrahtung, Jumper): `Messprotokoll.md`, Abschnitt 2. Die Summary-Energie von LinkServer **nicht** verwenden (bezieht sich auf die ganze Laufzeit inkl. Pausen); massgebend ist „E pro Fenster“ aus der Auswertung. Ergebnis als Zeile in `Laborjournal.md`, Abschnitt 4, eintragen.
 
 Ohne `epp.ps1` (Pfad an eigene LinkServer-Version anpassen; ohne `--trigger` misst das den Durchschnitt inkl. Pause, nicht die Energie pro Job):
 
@@ -58,8 +58,9 @@ tinyK22: ausführliche Aufbau- und Ablaufnotizen sowie die Skripte `flash.ps1`/`
 
 | Datei | Inhalt |
 |---|---|
-| `Laborjournal.md` | **Das Laborjournal** (beide Boards): Messaufbau, alle Messungen, Befunde mit Belegen |
-| `tinyK22/measurements/README.md`, `flash.ps1`, `measure.ps1`, `results/` | tinyK22: Aufbau- und Ablaufnotizen und Skripte von Jan (Resultate zusätzlich in `Laborjournal.md`, Abschnitt 4) |
+| `Laborjournal.md` / `.pdf` | **Abgabe-Fassung** des Laborjournals (kurz, beide Boards); PDF mit `python docs/build_pdf.py` |
+| `Messprotokoll.md` | Ausführliches Protokoll (beide Boards): Messaufbau, alle Messungen mit Einzelwerten, Befunde mit Belegen. Neue Messungen hier eintragen |
+| `tinyK22/measurements/README.md`, `flash.ps1`, `measure.ps1`, `results/` | tinyK22: Aufbau- und Ablaufnotizen und Skripte von Jan (Resultate zusätzlich in `Messprotokoll.md`, Abschnitt 4) |
 | `epp.ps1`, `analyze_windows.sh` | Flashen/Messen/Auswerten, Energie pro Trigger-Fenster |
 | `*/measurements/<ID>.bin.zip` | Rohdaten der Messungen (CSV lokal erzeugen, nicht committen) |
 
