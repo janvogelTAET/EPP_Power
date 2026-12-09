@@ -22,6 +22,16 @@
   #define LP_LOW_POWER_MODE   LP_MODE_POWER_DOWN
 #endif
 
+/* 1: workerJob schlaeft die 500 ms in LP_LOW_POWER_MODE, WKT (LPOsc 1 MHz, +-3 %) weckt (LP_SleepMs, FK-L3).
+ * 0: Originalverhalten, 500 ms aktives Warten (McuWait, Faktor ~1.58 zu lang, B1). */
+#define LP_CONFIG_SLEEP_IN_JOB  (1)
+
+#if LP_CONFIG_SLEEP_IN_JOB
+#include <stdint.h>
+/* ms im Low-Power-Modus schlafen, WKT weckt. */
+void LP_SleepMs(uint32_t ms);
+#endif
+
 /* hook below get called from FreeRTOS Idle and Tickless Idle */
 void LP_EnterLowPowerMode(void);
 

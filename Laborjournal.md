@@ -322,6 +322,7 @@ Gemessen in L0: 1.87 mA aktiv. Die Datenblattwerte gelten mit allen Pins als Aus
 | L1 | Vdd 1.8 V statt 3.3 V (nur Kabel an J9 In umstecken) | Leistung sinkt, P_dyn ~ U² |
 | L2 | Nur Timing korrigiert: NOP-Korrektur in `IncludeMcuLibConfig.h:72` aktivieren (`#if 0` → `#if 1`), sonst nichts | Wartezeiten näher an nominal, Fenster kürzer als 986 ms; Energie sinkt ohne Low-Power |
 | L3 | WKT + Sleep-Modus in Phase B | Strom in Phase B deutlich tiefer |
+| FK-L3 | **Stand 09.12.2026: gebaut, noch nicht gemessen.** 500 ms im Job per `LP_SleepMs(500)` im Modus Sleep statt `McuWait_WaitOSms(500)` (`LP_CONFIG_SLEEP_IN_JOB 1` in `lpc804/src/LowPower.h`), Wecken per WKT mit LPOsc 1 MHz ±3 % (Datenblatt LPC804 Tab. 17, Fig. 14); LPOsc in `LP_InitWkt()` eingeschaltet (`POWER_DisablePD(kPDRUNCFG_PD_LPOSC)`), WKT-ISR startet den Timer nicht mehr neu, Prüfen/Einschlafen mit gesperrten Interrupts. Debug-Build (-O0, wie L0/L1), Disassembly: `bl LP_SleepMs` statt `McuWait_Waitms(500)`. Vdd 1.8 V, Vergleich mit FK-L1. Danach FK-L3b Deep-sleep, FK-L3c Power-down (nur `LP_LOW_POWER_MODE` ändern) | Wartephase: Sleep laut Datenblatt Tab. 12 ca. 0.6 mA statt ca. 1.3 mA aktiv, Fenster ca. 290 ms kürzer, weil der WKT genau 500 ms misst statt ca. 790 ms (B1) |
 | L4 | Compiler -Os (nach Fix B2) | Sortierphase kürzer |
 | T0 | tinyK22 Baseline | Referenz |
 | T1 | Release-Build (`-Os`), danach `EPP_OPT=-O2/-O3` (B10); je bei HSRUN 120 MHz und VLPR 4 MHz | Sortierphase (~17 ms) kürzer, kleiner Effekt, da Warten dominiert (B8) |

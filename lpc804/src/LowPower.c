@@ -25,6 +25,8 @@
 #include "McuWait.h"
 #include "McuRTOS.h"
 
+void LP_EnterLowPower(void);
+
 /* PIO0_1: lowest pin on LPC804 header */
 #define BOARD_S1_GPIO_PORT  0U
 #define BOARD_S1_GPIO_PIN   1U
@@ -73,6 +75,7 @@ static void pint_intr_callback(pint_pin_int_t pintr, uint32_t pmatch_status) {
 void LP_InitWkt(void) {
    wkt_config_t wktConfig;
 
+    POWER_DisablePD(kPDRUNCFG_PD_LPOSC); /* LPOsc (1 MHz) einschalten, Takt fuer den WKT (Datenblatt Fig. 14) */
     POWER_EnableLPO(true);
     /*POWER_EnableLPOInDpdMode(true);*/
 
@@ -203,11 +206,38 @@ void LP_RestoreAfterWakeup(void) {
 }
 
 #if LP_WAKEUP_WITH_WKT
+#if LP_CONFIG_SLEEP_IN_JOB
+static volatile bool wktExpired;
+#endif
+
 void WKT_IRQHandler(void) {
     /* Clear interrupt flag */
     WKT_ClearStatusFlags(WKT, kWKT_AlarmFlag);
+#if LP_CONFIG_SLEEP_IN_JOB
+    wktExpired = true; /* einmalig, LP_SleepMs startet den WKT selbst */
+#else
     WKT_StartTimer(WKT, USEC_TO_COUNT(LP_WKT_TIMEOUT_VALUE, CLOCK_GetFreq(kCLOCK_LPOsc))); /* WKT clocked by low power oscillator */
+#endif
 }
+
+#if LP_CONFIG_SLEEP_IN_JOB
+void LP_SleepMs(uint32_t ms) {
+  wktExpired = false;
+  EnableDeepSleepIRQ(WKT_IRQn); /* NVIC + STARTERP1: weckt auch aus Deep-sleep/Power-down */
+#if LP_LOW_POWER_MODE==LP_MODE_DEEP_SLEEP || LP_LOW_POWER_MODE==LP_MODE_POWER_DOWN
+  SYSCON->PDAWAKECFG = SYSCON->PDRUNCFG; /* nach dem Aufwachen gleiche Analogbloecke wie jetzt (LPOsc an, BOD aus) */
+#endif
+  WKT_StartTimer(WKT, ms*(CLOCK_GetFreq(kCLOCK_LPOsc)/1000U)); /* 1 MHz: 1000 Ticks pro ms */
+  __disable_irq(); /* Pruefen und Einschlafen ohne Luecke: haengiger Interrupt weckt WFI trotz PRIMASK */
+  while (!wktExpired) {
+    LP_EnterLowPower(); /* WFI im gewaehlten Modus */
+    __enable_irq(); /* WKT-ISR laeuft hier */
+    __ISB();
+    __disable_irq();
+  }
+  __enable_irq();
+}
+#endif
 #endif
 
 void LP_InitHardware(void) {
