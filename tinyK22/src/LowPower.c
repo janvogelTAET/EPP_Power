@@ -94,7 +94,11 @@ void LP_EnterLowPowerMode(void) {
 }
 
 #if LP_CONFIG_USE_LP_TIMER
-#if LP_CONFIG_LPTMR_CLK_IRC32K
+#if LP_CONFIG_LPTMR_CLK==LP_LPTMR_CLK_LPO
+/* LPTMR0 laeuft direkt mit dem LPO (1 kHz, auch in VLPS/VLLS aktiv, Genauigkeit laut Datenblatt grob) */
+#define LP_TIMER_CLOCK_HZ    (1000U)         /* ein Tick = 1 ms */
+#define LP_TIMER_MAX_MS      (2000U)
+#elif LP_CONFIG_LPTMR_CLK==LP_LPTMR_CLK_IRC32K
 /* LPTMR0 laeuft direkt mit MCGIRCLK = Slow IRC (IRCLKEN + IREFSTEN, laeuft auch in VLPS) */
 #define LP_TIMER_CLOCK_HZ    (32768U)        /* ein Tick = 30.5 us */
 #define LP_TIMER_MAX_MS      (1900U)         /* 16-Bit-Vergleichsregister: max. 65535 Ticks = 2.0 s */
@@ -130,7 +134,9 @@ void LP_SleepMs(uint32_t ms) {
 static void LP_InitTimer(void) {
   lptmr_config_t config;
 
-#if LP_CONFIG_LPTMR_CLK_IRC32K
+#if LP_CONFIG_LPTMR_CLK==LP_LPTMR_CLK_LPO
+  /* LPO laeuft immer, nichts freizugeben; Quarz-Ausgang bleibt nur im RUN an (Board-Konfiguration) */
+#elif LP_CONFIG_LPTMR_CLK==LP_LPTMR_CLK_IRC32K
   /* Slow IRC als MCGIRCLK freigeben, auch im STOP/VLPS; Quarz-Ausgang nur im RUN */
   CLOCK_SetInternalRefClkConfig(kMCG_IrclkEnable | kMCG_IrclkEnableInStop, kMCG_IrcSlow, 0U);
 #elif LP_LOW_POWER_MODE==LP_VLPS_MODE
@@ -149,7 +155,10 @@ static void LP_InitTimer(void) {
   #endif
 #endif
   LPTMR_GetDefaultConfig(&config);
-#if LP_CONFIG_LPTMR_CLK_IRC32K
+#if LP_CONFIG_LPTMR_CLK==LP_LPTMR_CLK_LPO
+  config.prescalerClockSource = kLPTMR_PrescalerClock_1; /* K22: Takt 1 = LPO */
+  config.bypassPrescaler = true;                         /* 1 kHz direkt */
+#elif LP_CONFIG_LPTMR_CLK==LP_LPTMR_CLK_IRC32K
   config.prescalerClockSource = kLPTMR_PrescalerClock_0; /* K22: Takt 0 = MCGIRCLK */
   config.bypassPrescaler = true;                         /* 32768 Hz direkt */
 #else
