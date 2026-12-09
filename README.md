@@ -51,7 +51,6 @@ Messaufbau (Verdrahtung, Jumper): `Laborjournal.md`, Abschnitt 2. Die Summary-En
 |---|---|
 | `Laborjournal.md` | Messaufbau, alle Messungen, Befunde mit Belegen |
 | `epp.ps1`, `analyze_windows.sh` | Flashen/Messen/Auswerten, Energie pro Trigger-Fenster |
-| `CLAUDE.md` | Arbeitsregeln für Claude-Sessions im Team |
 | `*/measurements/<ID>.bin.zip` | Rohdaten der Messungen (CSV lokal erzeugen, nicht committen) |
 
 - Vor dem Arbeiten `git pull`, kleine Commits, danach `git push`.

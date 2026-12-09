@@ -28,3 +28,6 @@ desktop.ini
 
 # Mess-CSV: gross, jederzeit aus .bin.zip erzeugbar
 **/measurements/*.csv
+
+# Lokale Claude-Arbeitsregeln (nicht im Team-Repo)
+CLAUDE.md
