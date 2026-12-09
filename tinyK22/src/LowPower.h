@@ -37,7 +37,7 @@
 #define LP_CONFIG_DISABLE_DEBUG_PINS_IN_STOP  (0)
 
 /* Taktquelle fuer LPTMR0 im Schlaf */
-#define LP_LPTMR_CLK_OSCERCLK  (0) /* 8-MHz-Quarz / 256 = 31250 Hz, Quarz laeuft in VLPS weiter (T09/T8) */
+#define LP_LPTMR_CLK_OSCERCLK  (0) /* 8-MHz-Quarz / 256 = 31250 Hz, Quarz laeuft in VLPS weiter (T09/T10) */
 #define LP_LPTMR_CLK_IRC32K    (1) /* MCGIRCLK Slow IRC 32.768 kHz, Quarz in VLPS aus (T11: haengt ohne Debugger) */
 #define LP_LPTMR_CLK_LPO       (2) /* LPO 1 kHz, laeuft in allen Modi, Quarz in VLPS aus (T12) */
 #define LP_CONFIG_LPTMR_CLK    LP_LPTMR_CLK_LPO
