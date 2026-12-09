@@ -76,6 +76,7 @@ Bei 1.8 V beendet der MCU-Link das Trigger-Fenster ca. 1 ms zu früh, genau beim
 | L02 | Versorgung 1.8 V | 2.777 mJ | −54 % |
 | L03b | Wartezeiten korrigiert | 1.981 mJ | −29 % |
 | L04 | 500 ms im Sleep-Modus, Timer WKT weckt | 1.242 mJ | −37 % |
+| L05 | Deep-sleep statt Sleep | 0.730 mJ | −41 % |
 
 Auch beim LPC804 speist VDD einen internen Regler: Der Strom sinkt nur um 16 %, die Energie wegen der tieferen Spannung um 54 %.
 
@@ -83,8 +84,10 @@ Die Warteschleife des LPC804 zählt NOP-Befehle; ohne Korrektur dauert jedes War
 
 L04: Während der 500 ms schläft der Kern, der Self-Wake-up-Timer (WKT, 1-MHz-Low-Power-Oszillator) weckt nach 499.4 ms. Strom in dieser Phase 0.71 statt 1.57 mA.
 
-<!-- TODO: L05 ff. (Deep-sleep, Power-down, -Os) eintragen, sobald gemessen. -->
-Nächste Schritte: tieferer Schlafmodus (Deep-sleep, Power-down), danach der Release-Build.
+L05: Im Deep-sleep sind zusätzlich die Takte und der Flash abgeschaltet; nur der Low-Power-Oszillator für den WKT läuft. Strom im Schlaf 145 µA statt 0.71 mA. Damit entfallen nur noch 18 % der Energie auf den Schlaf, 82 % auf die 192 ms Sortieren im Debug-Build. Bei Deep-sleep endet das Trigger-Fenster beim Aufwachen ca. 1.4 ms zu früh; der fehlende Stoppmarker (ca. 4 µJ) ist im Wert 0.730 mJ eingerechnet (gemessen 0.726 mJ).
+
+<!-- TODO: L06 ff. (Power-down, -Os) eintragen, sobald gemessen. -->
+Nächste Schritte: Release-Build (die aktive Phase dominiert jetzt), Power-down.
 
 ## 5. Gleiche Funktion
 
@@ -118,6 +121,7 @@ Energie pro Job, Mittel über die Fenster. Vdd 3.3 V, wenn nicht anders angegebe
 | L03 | Felix | Wartezeiten korrigiert, Faktor 6/10 (5 % zu kurz, verworfen) | 1.901 |
 | L03b | Felix | Wartezeiten korrigiert, Faktor 7/11 | 1.981 |
 | L04 | Felix | 500 ms im Sleep-Modus, WKT weckt | 1.242 |
+| L05 | Felix | Deep-sleep statt Sleep | 0.730 (gemessen 0.726) |
 | T01 | Felix | tinyK22 Original, Debug, 120 MHz | 54.75 |
 | T02 | Jan | tinyK22 Original (Wiederholung, anderes Board) | 55.71 |
 | T03 | Jan | Release `-Os` | 52.76 |

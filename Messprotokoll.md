@@ -72,6 +72,7 @@ Grafik erzeugt mit `python docs/plot_tinyk22.py` aus den Werten von Abschnitt 4.
 | L02 | Vdd 1.8 V | 2.777 mJ | −54 % |
 | L03b | Wartezeiten korrigiert (NOP-Faktor 7/11, B1) | 1.981 mJ | −29 % zu L02 |
 | L04 | 500 ms schlafen (Sleep), WKT weckt | 1.242 mJ | −37 % zu L03b |
+| L05 | Deep-sleep statt Sleep | 0.726 mJ (korrigiert ca. 0.730) | −41 % zu L04 |
 
 Offen: Timing-Fehler der Warteschleife (B1, Faktor 1.58), Release-Build effektiv `-O0` (B2), Deep-sleep/Power-down (Abschnitt 7).
 
@@ -170,6 +171,7 @@ Fazit: Die Summary-Energie skaliert mit der Gesamtdauer (inklusive Pausen ohne S
 | L03 | 09.12.2026 | Felix | LPC804 | NOP-Korrektur der Warteschleife an, Faktor 6/10 aus der Vorlage (`lpc804/src/IncludeMcuLibConfig.h:71-77`), sonst wie L02 | Debug, -O0 | 15 MHz | 1.81 V | 5 | 670.4 | 1.570 | 1.901 | Wartezeiten 0.948 × zu kurz, **nicht verwendet** | `lpc804/measurements/L03.bin.zip` |
 | L03b | 09.12.2026 | Felix | LPC804 | wie L03, Faktor 7/11 statt 6/10 | Debug, -O0 | 15 MHz | 1.80 V | 4 | 700.4 | 1.569 | **1.981** | **−28.7 % zu L02** | `lpc804/measurements/L03b.bin.zip` |
 | L04 | 09.12.2026 | Felix | LPC804 | 500 ms im Job im Sleep-Modus statt aktiv warten, WKT (LPOsc 1 MHz) weckt (`LP_CONFIG_SLEEP_IN_JOB 1`), sonst wie L03b | Debug, -O0 | 15 MHz | 1.80 V | 4 | 696.4 | 0.990 | **1.242** | **−37.3 % zu L03b** | `lpc804/measurements/L04.bin.zip` |
+| L05 | 09.12.2026 | Felix | LPC804 | Deep-sleep statt Sleep (`LP_LOW_POWER_MODE LP_MODE_DEEP_SLEEP`, LPOsc bleibt an: `kPDSLEEPCFG_DeepSleepLPOscActive`), sonst wie L04 | Debug, -O0 | 15 MHz | 1.80 V | 4 | 691.4 | 0.582 | **0.726** (Fensterende beim Aufwachen, korrigiert ca. 0.730) | **−41.5 % zu L04** | `lpc804/measurements/L05.bin.zip`, `L05-ohneTrigger.bin.zip` |
 | T01 | 08.12.2026 | Felix | tinyK22 | Baseline, Originalcode | debug, -O0 | 120 MHz (HSRUN) | 3.28 V | 6 | 519.9 | 32.11 | **54.75** | – | `tinyK22/measurements/T01.bin.zip` (CSV lokal erzeugen) |
 | T02 | 09.12.2026 | Jan | tinyK22 | Baseline, Originalcode (Takt-Schalter auf HSRUN) | debug, -O0 | 120 MHz (HSRUN) | 3.31 V | 4 | 519.9 | 32.42 | **55.71** | – | `tinyK22/measurements/T02.bin.zip` (CSV lokal erzeugen) |
 | T03 | 09.12.2026 | Jan | tinyK22 | Release-Build (`cmake --preset release`), sonst wie T02 | release, -Os | 120 MHz (HSRUN) | 3.31 V | 5 | 509.6 | 31.31 | **52.76** | **−5.3 %** | `tinyK22/measurements/T03.bin.zip` (CSV lokal erzeugen) |
@@ -196,6 +198,7 @@ L02 Einzelwerte: 2.777 / 2.777 mJ, Dauer 985.9 / 985.6 ms, Pause 4.724 s.
 L03 Einzelwerte: 1.901 / 1.902 / 1.901 / 1.901 / 1.900 mJ, Dauer 670.4 / 670.7 / 670.4 / 670.4 / 670.1 ms. Fensterabstand 3.513 s, Pause 3.513 − 0.670 = 2.843 s statt 3.000 s → Faktor 0.948 (vorhergesagt aus B1: 1.575 × 6/10 = 0.945). Wartezeiten zu kurz, darum Faktor nachgestellt (L03b).
 L03b Einzelwerte: 1.981 / 1.982 / 1.982 / 1.981 mJ, Dauer 700.5 / 700.5 / 700.5 / 700.1 ms. Fensterabstand 3.722 s, Pause 3.022 s → Faktor 1.007 (vorhergesagt 1.575 × 7/11 = 1.002). Fenster: 503 ms × 1.007 = 507 ms Warten + 194 ms Sortieren = 701 ms (Sortieranteil wie in B1 abgeleitet). Strom unverändert (1.569 gegen 1.559 mA in L02): die Ersparnis kommt allein aus der kürzeren, jetzt korrekten Wartezeit.
 L04 Einzelwerte: 1.243 / 1.242 / 1.242 / 1.242 mJ, Dauer 696.6 / 696.3 / 696.3 / 696.3 ms. Phasen im Fenster (CSV, Schwelle 1.2 mA): 195.8 ms aktiv (Startmarker 2 ms + Sortieren, Strom ca. 1.71 mA), **499.4 ms Schlaf (ca. 0.71 mA)**, 1.4 ms Stoppmarker. Der WKT trifft die 500 ms auf 0.1 %. Fensterabstand 3.926 s, Pause 3.230 s statt 3.022 s in L03b (siehe B14).
+L05 Einzelwerte: 0.726 / 0.725 / 0.726 / 0.726 mJ, Dauer 691.5 / 691.2 / 691.5 / 691.4 ms. Phasen: 191.8 ms aktiv (1.73 mA), **499.4 ms Deep-sleep (145 µA)**. Energie im Fenster: Schlaf 131 µJ (18 %), aktive Phase ca. 594 µJ (82 %). **Der Stoppmarker fehlt:** Das Fenster endet mit dem letzten Schlaf-Sample (0.137 mA), in L04 folgen nach dem Schlaf noch 1.4 ms aktiv. Kontrolle ohne Trigger (`L05-ohneTrigger.bin.zip`, 8 s, direkt mit `LinkServer measure report` ohne `--trigger`): Schlaf 499.3 / 499.5 ms bei 145.4 µA wie mit Trigger, beim Aufwachen **keine Stromspitze** (max. 1.86 mA in den 3 ms danach, Mittel 1.59 mA). Korrektur: fehlender Stoppmarker ca. 1.4 ms (Dauer aus L04) × 1.59 mA × 1.81 V = ca. 4 µJ → ca. 0.730 mJ (+0.6 %). Die aktive Phase ist 4 ms kürzer als in L04 (191.8 gegen 195.8 ms), wieder ohne Änderung am Sortiercode (vgl. B14).
 
 T01 Einzelwerte: 54.730 / 55.421 / 54.926 / 54.734 / 53.695 / 54.976 mJ (Streuung −1.9 % / +1.2 % um den Mittelwert), Dauer 520.3 ms (Fenster 5: 518.1 ms), Pausen 3.004 s (vor Fenster 5: 2.104 s). Fenster 5 weicht ab, Ursache unbekannt; Mittel ohne Fenster 5: 54.957 mJ (+0.4 %). Verwendet wird der Mittelwert über alle 6 Fenster. Die grössere Streuung als beim LPC804 passt zum 350-mA-Bereich (oberhalb 1.5 mA: 20 µA Auflösung, 5 % Genauigkeit statt 1 %, UM11673 Tab. 3).
 T02 Einzelwerte: 56.458 / 56.120 / 55.426 / 54.850 mJ (Streuung −1.6 % / +1.3 %), Dauer 520.6 / 520.3 / 520.3 / 518.3 ms, Pausen 3.004 / 3.005 / **2.105** s. Gegenüber T01 (anderes Board) +1.8 %.
@@ -389,6 +392,13 @@ Gemessen in L01: 1.87 mA aktiv. Die Datenblattwerte gelten mit allen Pins als Au
 - **Vermutung (nicht bewiesen):** Die Dauer der NOP-Schleife hängt davon ab, wie sie im Flash liegt (Ausrichtung zu den Flash-Zugriffen). Die Kalibrierung 7/11 gilt damit nur für das Binary von L03b.
 - Wirkung auf die Messgrösse: Im Fenster laufen nur noch die Marker (3 × 1 ms) über diese Schleife, also ca. +0.2 ms; Energie ca. +0.05 %, vernachlässigbar. Die Pause liegt ausserhalb des Fensters.
 - Folgerung: Zeitgenaue Wartezeiten nur mit Hardware-Timer. Kandidat: auch die Marker mit dem WKT (wie T18 beim tinyK22).
+
+### B15: LPC804 Trigger-Fenster endet beim Aufwachen aus Deep-sleep (L05)
+
+- In L05 endet jedes Trigger-Fenster genau am Ende des Deep-sleep (letztes Sample 0.137 mA); der Stoppmarker (ca. 1.4 ms) fehlt. In L04 (Sleep) ist er im Fenster.
+- Ohne Trigger aufgenommen: kein Stromstoss beim Aufwachen (max. 1.86 mA). Die Erklärung beim tinyK22 (Fensterende bei der Stromspitze, T17) passt hier also nicht.
+- Ursache **offen**. Ob der Trigger-Pin PIO0_9 beim Aufwachen kurz low geht oder der MCU-Link das Ende anders erkennt, liesse sich nur mit einem Oszilloskop am Trigger-Pin klären.
+- Wirkung: ca. 4 µJ (0.6 %), als Korrektur ausgewiesen.
 
 ## 6. Offene Punkte (nicht belegt)
 

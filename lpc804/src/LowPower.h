@@ -14,9 +14,9 @@
 #define LP_MODE_DEEP_POWER_DOWN   4  /* not supported yet, wake-up with pin interrupt */
 
 /* select low power mode: */
-#if 1
+#if 0 /* Sleep: L04 */
   #define LP_LOW_POWER_MODE   LP_MODE_SLEEP
-#elif 0
+#elif 1 /* Deep-sleep: L05 */
   #define LP_LOW_POWER_MODE   LP_MODE_DEEP_SLEEP
 #else
   #define LP_LOW_POWER_MODE   LP_MODE_POWER_DOWN
