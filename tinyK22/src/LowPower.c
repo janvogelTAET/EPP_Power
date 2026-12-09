@@ -14,6 +14,12 @@
 #if LP_CONFIG_USE_LP_TIMER
   #include "fsl_lptmr.h"
 #endif
+#if LP_CONFIG_MARKER_WAIT
+  #include "fsl_pit.h"
+  #if PL_CONFIG_CLOCK==PL_CLOCK_HSRUN_120_MHZ
+    #error "aus HSRUN ist WAIT nicht erlaubt (B9): PL_CONFIG_CLOCK auf RUN stellen oder LP_CONFIG_MARKER_WAIT 0"
+  #endif
+#endif
 
 #if LP_CONFIG_USE_LP_TIMER
   #if PL_CONFIG_CLOCK==PL_CLOCK_HSRUN_120_MHZ
@@ -172,9 +178,50 @@ static void LP_InitTimer(void) {
 }
 #endif
 
+#if LP_CONFIG_MARKER_WAIT
+static volatile bool pitExpired;
+static uint32_t pitTicksPerMs; /* Bustakt / 1000, einmal nach der Taktumschaltung bestimmt */
+
+void PIT0_IRQHandler(void) {
+  PIT_ClearStatusFlags(PIT, kPIT_Chnl_0, kPIT_TimerFlag);
+  pitExpired = true;
+  __DSB(); /* Flag geloescht, bevor der Handler zurueckkehrt */
+}
+
+void LP_WaitMs(uint32_t ms) {
+  PIT_SetTimerPeriod(PIT, kPIT_Chnl_0, ms*pitTicksPerMs);
+  pitExpired = false;
+  SCB->SCR &= ~SCB_SCR_SLEEPDEEP_Msk; /* WFI -> WAIT (Sleep), nicht STOP/VLPS */
+  __disable_irq(); /* Pruefen und Einschlafen ohne Luecke: ein haengiger Interrupt weckt WFI trotz PRIMASK */
+  PIT_StartTimer(PIT, kPIT_Chnl_0);
+  while (!pitExpired) {
+    __DSB();
+    __WFI();
+    __enable_irq(); /* ISR laeuft hier und setzt pitExpired */
+    __ISB();
+    __disable_irq();
+  }
+  __enable_irq();
+  PIT_StopTimer(PIT, kPIT_Chnl_0);
+}
+
+static void LP_InitPit(void) {
+  pit_config_t config;
+
+  PIT_GetDefaultConfig(&config); /* Timer stehen im Debug-Halt */
+  PIT_Init(PIT, &config);        /* Takt-Gate SIM_SCGC6 an, Modul freigeben */
+  pitTicksPerMs = CLOCK_GetFreq(kCLOCK_BusClk)/1000U;
+  PIT_EnableInterrupts(PIT, kPIT_Chnl_0, kPIT_TimerInterruptEnable);
+  EnableIRQ(PIT0_IRQn);
+}
+#endif
+
 void LP_Init(void) {
 #if LP_CONFIG_USE_LP_TIMER
   LP_InitTimer();
+#endif
+#if LP_CONFIG_MARKER_WAIT
+  LP_InitPit();
 #endif
   /* safety belt */
   for(int i= 0; i<5; i++) {

@@ -46,7 +46,17 @@
  * es laufen keine Jobs mehr. Misst den Grundverbrauch des Boards. 0 = normaler Betrieb. */
 #define LP_CONFIG_DIAG_VLLS0   (0)
 
+/* 1: die 3 x 1 ms der LED-Marker (blink() in application.c) in WAIT statt aktivem Warten,
+ *    PIT Kanal 0 (Bustakt, laeuft in WAIT weiter) weckt nach genau 1 ms (JV-T14).
+ * 0: Originalverhalten, aktives Warten (McuWait). */
+#define LP_CONFIG_MARKER_WAIT  (1)
+
 void LP_EnterLowPowerMode(void);
+
+#if LP_CONFIG_MARKER_WAIT
+/* ms in WAIT schlafen (Core-Takt aus, PLL/Bus laufen weiter), PIT Kanal 0 weckt. Nicht aus HSRUN. */
+void LP_WaitMs(uint32_t ms);
+#endif
 
 #if LP_CONFIG_USE_LP_TIMER
 /* ms im Low-Power-Modus schlafen, LPTMR0 weckt (Takt siehe LP_CONFIG_LPTMR_CLK). Nicht aus HSRUN. */

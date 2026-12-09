@@ -15,18 +15,24 @@
   #include "LowPower.h"
 #endif
 
+#if PL_CONFIG_USE_LOW_POWER && LP_CONFIG_MARKER_WAIT
+  #define MARKER_WAIT_MS(ms)  LP_WaitMs(ms)        /* in WAIT, PIT weckt (JV-T14) */
+#else
+  #define MARKER_WAIT_MS(ms)  McuWait_WaitOSms(ms) /* aktives Warten (Original) */
+#endif
+
 static void blink(bool isStart) {
   /* measurement is during HIGH trigger signal */
   if (isStart) {
     Trigger_Assert(); /* put high */
-    McuWait_WaitOSms(1);
+    MARKER_WAIT_MS(1);
   }
   #if LEDS_CONFIG_HAS_GREEN_LED
     LEDS_On(LEDS_GREEN);
   #elif LEDS_CONFIG_HAS_BLUE_LED
     LEDS_On(LEDS_BLUE);
   #endif
-  McuWait_WaitOSms(1);
+  MARKER_WAIT_MS(1);
   #if LEDS_CONFIG_HAS_GREEN_LED
     LEDS_Off(LEDS_GREEN);
   #elif LEDS_CONFIG_HAS_BLUE_LED
