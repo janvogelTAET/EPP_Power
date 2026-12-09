@@ -92,13 +92,19 @@ Fazit: Die Summary-Energie skaliert mit der Gesamtdauer (inklusive Pausen ohne S
 | FK-L0 | 08.12.2026 | Felix | LPC804 | Baseline, Originalcode | Debug, -O0 | 15 MHz | 3.29 V | 3 | 986.0 | 1.865 | **6.056** | – | `lpc804/measurements/L0_baseline.bin.zip` (CSV lokal erzeugen) |
 | FK-L1 | 08.12.2026 | Felix | LPC804 | Vdd 1.8 V (J9 In an J10 1V8-Pin), Code/Build wie L0 | Debug, -O0 | 15 MHz | 1.81 V | 2 | 985.8 | 1.559 | **2.777** | **−54.1 %** | `lpc804/measurements/L1_1v8.bin.zip` (CSV lokal erzeugen) |
 | FK-T0 | 08.12.2026 | Felix | tinyK22 | Baseline, Originalcode | debug, -O0 | 120 MHz (HSRUN) | 3.28 V | 6 | 519.9 | 32.11 | **54.75** | – | `tinyK22/measurements/T0_baseline.bin.zip` (CSV lokal erzeugen) |
-| JV-T0 | 09.12.2026 | Jan | tinyK22 | Baseline, Originalcode (Takt-Schalter auf HSRUN) | debug, -O0 | 120 MHz (HSRUN) | 3.31 V | – (ohne `--trigger` gemessen) | – | 32.07 (Ø über 10.4 s inkl. Pause) | – (nicht bestimmbar) | – | `tinyK22/measurements/results/2026-12-09_0935_hsrun_120mhz/` (`raw.zip`, `report.txt`, `info.txt`) |
+| JV-T0 | 09.12.2026 | Jan | tinyK22 | Baseline, Originalcode (Takt-Schalter auf HSRUN) | debug, -O0 | 120 MHz (HSRUN) | 3.31 V | 4 | 519.9 | 32.42 | **55.71** | – | `tinyK22/measurements/JV-T0.bin.zip` (CSV lokal erzeugen) |
+| JV-T2 | 09.12.2026 | Jan | tinyK22 | `PL_CONFIG_CLOCK PL_CLOCK_RUN_80_MHZ`, sonst wie JV-T0 | debug, -O0 | 80 MHz (RUN) | 3.31 V | 4 | 528.8 | 20.72 | **36.28** | **−34.9 %** | `tinyK22/measurements/JV-T2.bin.zip` (CSV lokal erzeugen) |
+| JV-T5 | 09.12.2026 | Jan | tinyK22 | `PL_CONFIG_CLOCK PL_CLOCK_VLPR_4_MHZ`, sonst wie JV-T0 | debug, -O0 | 4 MHz (VLPR) | 3.32 V | 5 | 1011.1 | 1.89 | **6.350** | **−88.6 %** | `tinyK22/measurements/JV-T5.bin.zip` (CSV lokal erzeugen) |
 
 L0 Einzelwerte (`analyze_windows.sh`): 6.059 / 6.054 / 6.056 mJ, Dauer 986.2 / 985.9 / 986.0 ms. Streuung ±0.05 %.
 L1 Einzelwerte: 2.777 / 2.777 mJ, Dauer 985.9 / 985.6 ms, Pause 4.724 s.
 
 T0 Einzelwerte: 54.730 / 55.421 / 54.926 / 54.734 / 53.695 / 54.976 mJ (Streuung −1.9 % / +1.2 % um den Mittelwert), Dauer 520.3 ms (Fenster 5: 518.1 ms), Pausen 3.004 s (vor Fenster 5: 2.104 s). Fenster 5 weicht ab, Ursache unbekannt; Mittel ohne Fenster 5: 54.957 mJ (+0.4 %). Verwendet wird der Mittelwert über alle 6 Fenster. Die grössere Streuung als beim LPC804 passt zum 350-mA-Bereich (oberhalb 1.5 mA: 20 µA Auflösung, 5 % Genauigkeit statt 1 %, UM11673 Tab. 3).
-JV-T0: Messung ohne `--trigger` (`report.txt`: „for 10s with periodic report“), die CSV (`timestamp_us,A,power_W`) enthält keine Fenster, `analyze_windows.sh` ist darauf nicht anwendbar. Ø 32.07 mA über Job und Pause stimmt mit FK-T0 (Ø im Fenster 32.11 mA) auf 0.1 % überein; plausibel, weil auch die Pause aktives Warten bei gleichem Takt ist (B8). Folge-Messungen auf Jans Board mit `--trigger level-high` (Trigger-Kabel PTE1 gesteckt), damit E pro Job bestimmbar ist.
+JV-T0 Einzelwerte: 56.458 / 56.120 / 55.426 / 54.850 mJ (Streuung −1.6 % / +1.3 %), Dauer 520.6 / 520.3 / 520.3 / 518.3 ms, Pausen 3.004 / 3.005 / **2.105** s. Gegenüber FK-T0 (anderes Board) +1.8 %.
+JV-T2 Einzelwerte: 36.414 / 36.370 / 36.331 / 36.006 mJ (Streuung −0.8 % / +0.4 %), Dauer 529.0 / 528.6 / 529.0 / 528.5 ms, Pausen 3.005 s. Fenster 8.9 ms länger als JV-T0: Sortierphase ca. 17 ms × 120/80 ≈ 26 ms.
+JV-T5 Einzelwerte: 6.347 / 6.356 / 6.342 / 6.361 / 6.344 mJ (Streuung ±0.2 %), Dauer 1011.1 ms, Pausen 3.053 s. Gemessen mit `tinyK22/measurements/measure.ps1 -Seconds 20 -Trigger` (gleiche Trigger-Einstellung `level-high`, Report-Intervall 2 s statt 5 s), Datei danach als `JV-T5.bin.zip` abgelegt. Fenster fast doppelt so lang: Sortierphase ca. 17 ms × 120/4 ≈ 510 ms. Pausen 1.8 % länger als bei 120/80 MHz (Ursache nicht untersucht, vermutlich Overhead der Warteschleife bei 4 MHz).
+JV-T0 Vorversuch ohne Trigger (`tinyK22/measurements/results/2026-12-09_0935_hsrun_120mhz/`, dazu `…_0939_run_80mhz`, `…_0942_vlpr_4mhz`): Ø über Job und Pause 32.07 / 20.63 / 1.85 mA. Ohne Fenster nicht auswertbar mit `analyze_windows.sh`, daher nur als Plausibilisierung: Die Ø-Ströme stimmen mit den Fenster-Strömen von JV-T0 / JV-T2 / JV-T5 auf 1–2 % überein, weil auch die Pause aktives Warten bei gleichem Takt ist (B8).
+JV-T Aufbau: wie 2.2 inkl. Trigger-Kabel PTE1 → J19 Pin 13, Range-Jumper 350 mA. Flashen per J-Link über tinyK22-PRG-USB (`epp.ps1 flash tinyk22`, bei JV-T5 `tinyK22/measurements/flash.ps1`), danach PRG-USB ab, MCU-Link an.
 T0 Aufbau: wie 2.2, Range-Jumper 350 mA, Flashen vorher per J-Link über tinyK22-USB (Log: „Contents already match“, also war bereits der Originalcode drauf), danach USB getrennt.
 
 Hinweis LinkServer: Mit `-t 15` lief L0 12.4 s (3 Fenster), L1 6.7 s (2 Fenster). Wie `-t` bei Trigger-Messung genau zählt, ist nicht geklärt; für die Auswertung zählt nur die Energie pro Fenster.
@@ -210,7 +216,7 @@ Gemessen in L0: 1.87 mA aktiv. Die Datenblattwerte gelten mit allen Pins als Aus
 
 ## 6. Offene Punkte (nicht belegt)
 
-- tinyK22: Abweichendes Fenster 5 in T0 (Ursache unbekannt).
+- tinyK22: Abweichendes Fenster 5 in T0 (Ursache unbekannt). In JV-T0 (anderes Board) gleiches Muster in Fenster 4: Pause davor 2.105 s statt 3.004 s, Fenster 518.3 statt 520.4 ms. Die Pause ist jeweils genau ca. 0.9 s kürzer, also vermutlich systematisch und kein Zufall. In JV-T2 und JV-T5 nicht beobachtet.
 - tinyK22: Strom über SWD-Leitungen in den stromlosen K20 (B8 bzw. 2.2).
 
 - Ursache der 16 % Stromreduktion bei 1.8 V (B6).

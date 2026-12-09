@@ -98,6 +98,16 @@ K22 über USB (JP1, Teil 5, Folie 66) und die Messung ist falsch.
 
 ## 5. Resultate
 
+**Massgebend ist die Energie pro Job mit Trigger** (JV-T0, JV-T2, JV-T5 im
+gemeinsamen [`Laborjournal.md`](../../Laborjournal.md), Abschnitt 4):
+
+| ID | Takt | Fensterdauer | Ø I | E pro Job | Δ zu JV-T0 |
+|---|---|---|---|---|---|
+| JV-T0 | HSRUN 120 MHz | 519,9 ms | 32,42 mA | 55,71 mJ | – |
+| JV-T2 | RUN 80 MHz | 528,8 ms | 20,72 mA | 36,28 mJ | −34,9 % |
+| JV-T5 | VLPR 4 MHz | 1011,1 ms | 1,89 mA | 6,350 mJ | −88,6 % |
+
+Die folgende Tabelle ist der Vorversuch **ohne Trigger** (Ø über Job und Pause).
 Versorgung 3,31 V über MCU-Link Pro. Die Messdauer ist nicht überall gleich, deshalb
 ist die Energie zum Vergleichen auf 10 s umgerechnet (avg Leistung × 10 s).
 
