@@ -18,7 +18,7 @@
 #if PL_CONFIG_USE_LOW_POWER && LP_CONFIG_MARKER_WAIT
   #define MARKER_WAIT_MS(ms)  LP_WaitMs(ms)        /* in WAIT, PIT weckt (JV-T14) */
 #else
-  #define MARKER_WAIT_MS(ms)  McuWait_WaitOSms(ms) /* aktives Warten (Original) */
+  #define MARKER_WAIT_MS(ms)  McuWait_WaitOSms(ms) /* bare-metal: aktives Warten (Original), RTOS: vTaskDelay */
 #endif
 
 static void blink(bool isStart) {
@@ -84,7 +84,7 @@ static void workerJob(void) {
 void APP_Run(void) {
   PL_Init();
 #if McuLib_CONFIG_SDK_USE_FREERTOS
-  if (xTaskCreate(blinky, "blinky", 300/sizeof(StackType_t), NULL, tskIDLE_PRIORITY+1, NULL)!=pdPASS) {
+  if (xTaskCreate(blinky, "blinky", 800/sizeof(StackType_t), NULL, tskIDLE_PRIORITY+1, NULL)!=pdPASS) {
     for(;;) {}
   }
   vTaskStartScheduler();

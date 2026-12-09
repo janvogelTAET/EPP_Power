@@ -81,6 +81,13 @@ message(STATUS "EPP_OPT: '${EPP_OPT}' (leer = Preset-Stufe; Wert bleibt im CMake
 if(EPP_OPT)
   add_compile_options(${EPP_OPT})
 endif()
+# EPP: RTOS-Low-Power-Stufe fuer die RTOS-Messreihe (src/IncludeMcuLibConfig.h, RTOS_LP_MODE 0..3),
+# z. B. cmake --preset release -B build/rtos-2 -DEPP_RTOS_LP=2. Leer = Wert aus IncludeMcuLibConfig.h.
+set(EPP_RTOS_LP "" CACHE STRING "RTOS_LP_MODE 0..3 fuer die RTOS-Messreihe, leer = IncludeMcuLibConfig.h")
+message(STATUS "EPP_RTOS_LP: '${EPP_RTOS_LP}' (leer = IncludeMcuLibConfig.h)")
+if(NOT EPP_RTOS_LP STREQUAL "")
+  add_compile_definitions(RTOS_LP_MODE=${EPP_RTOS_LP})
+endif()
 # **************************************************************
 # add McuLib libraries
 add_subdirectory(${MCULIB_DIR}                      McuLib)

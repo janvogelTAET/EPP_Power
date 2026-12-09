@@ -217,6 +217,10 @@ static void LP_InitPit(void) {
 #endif
 
 void LP_Init(void) {
+#if LP_LOW_POWER_MODE==LP_VLPS_MODE && !LP_CONFIG_USE_LP_TIMER
+  /* PMPROT ist nach Reset nur einmal beschreibbar; ohne Freigabe bricht VLPS ab (sonst in LP_InitTimer) */
+  SMC_SetPowerModeProtection(SMC, kSMC_AllowPowerModeAll);
+#endif
 #if LP_CONFIG_USE_LP_TIMER
   LP_InitTimer();
 #endif
