@@ -92,8 +92,7 @@ L06: Der Release-Build war wegen eines `-O0` in `CMakeLists.txt` bisher gar nich
 
 Von L03b zu L05 bleibt die aktive Phase gleich, die 500 ms Warten fallen von 1.57 mA auf 145 µA. L06 verkürzt danach die aktive Phase. Gesamt gegenüber dem Original bei 3.3 V (L01, 6.056 mJ): −92 %.
 
-<!-- TODO: L07 Power-down eintragen, falls gemessen. -->
-Möglicher nächster Schritt: Power-down statt Deep-sleep; er kann höchstens die 131 µJ des Schlafs (28 %) verkleinern.
+Nicht gemessen: Power-down statt Deep-sleep; er kann höchstens die 131 µJ des Schlafs (28 %) verkleinern.
 
 ## 5. Gleiche Funktion
 

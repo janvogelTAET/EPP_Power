@@ -75,15 +75,13 @@ Grafik erzeugt mit `python docs/plot_tinyk22.py` aus den Werten von Abschnitt 4.
 | L05 | Deep-sleep statt Sleep | 0.726 mJ (korrigiert ca. 0.730) | −41 % zu L04 |
 | L06 | Release-Build, effektiv -Os | 0.470 mJ (korrigiert ca. 0.474) | −35 % zu L05 |
 
-Offen: Timing-Fehler der Warteschleife (B1, Faktor 1.58), Release-Build effektiv `-O0` (B2), Deep-sleep/Power-down (Abschnitt 7).
+Gelöst: Timing der Warteschleife (B1, L03b), Release-Build (B2, B16, L06). Offen: Ursache B15, Hypothese B14, Power-down (L07, Abschnitt 7).
 
-### 0.6 Für die Abgabe noch zu erledigen
+### 0.6 Für die Abgabe
 
-- Teamnamen oben eintragen.
-- Fotos des Messaufbaus (tinyK22 und LPC804 am MCU-Link) und Screenshots (z. B. LinkServer-Stromverlauf eines Fensters) ergänzen; die Folien verlangen „Notizen, Screenshots, Fotos“ (Teil 1, Folie 8).
-- T01: Aufbau (welcher MCU-Link) bestätigen.
-- LPC804 messen (L04 ff.) oder ausdrücklich als nicht abgeschlossen ausweisen.
-- Laborjournal als PDF exportieren; Präsentation (10 min + 5 min Fragen) nach den Kriterien Technik, Resultate, Kompetenz, Überzeugungskraft, Reflexion, Präsentationstechnik (Teil 1, Folie 8).
+- Abgabe-Fassung: `Laborjournal.md` / `Laborjournal.pdf` (Teamnamen, Fotos, LPC804 L01–L06, RTOS-Reihe T21–T24 eingetragen).
+- Präsentation (10 min + 5 min Fragen) nach den Kriterien Technik, Resultate, Kompetenz, Überzeugungskraft, Reflexion, Präsentationstechnik (Teil 1, Folie 8).
+- Nicht gemessen und als offen ausgewiesen: L07 Power-down, T20 Board-Grundstrom.
 
 ---
 
@@ -436,20 +434,21 @@ Gemessen in L01: 1.87 mA aktiv. Die Datenblattwerte gelten mit allen Pins als Au
 - Ob am Netz VDD_LPC804 weitere Lasten aktiv sind: Das Schema nennt „Dummy loads so simulate varying current consumption“ im LPC804-Bereich; deren Zustand ist aus dem Schema-Text nicht ablesbar.
 - tinyK22: Stromwerte RUN/WAIT/STOP/VLPS aus Datenblatt K22P121M120SF7 noch nachtragen; passendes RM (SF7RM) fehlt (B9).
 
-## 7. Nächste Messungen (geplant)
+## 7. Planung der Messungen (Stand 09.12.2026)
+
+Hypothesen vor der jeweiligen Messung, Ergebnisse in Abschnitt 4. Bis auf L07 und T20 sind alle Zeilen gemessen. IDs der frühen Planzeilen nachträglich auf die Messnummern umgestellt.
 
 | ID | Änderung | erwarteter Effekt (Hypothese) |
 |---|---|---|
 | L02 | Vdd 1.8 V statt 3.3 V (nur Kabel an J9 In umstecken) | Leistung sinkt, P_dyn ~ U² |
-| L2 | Nur Timing korrigiert: NOP-Korrektur in `IncludeMcuLibConfig.h:72` aktivieren (`#if 0` → `#if 1`), sonst nichts | Wartezeiten näher an nominal, Fenster kürzer als 986 ms; Energie sinkt ohne Low-Power |
-| L04 | WKT + Sleep-Modus in Phase B | Strom in Phase B deutlich tiefer (gemessen: 0.71 statt 1.57 mA) |
+| L03 | Nur Timing korrigiert: NOP-Korrektur in `IncludeMcuLibConfig.h:72` aktivieren (`#if 0` → `#if 1`), sonst nichts | Wartezeiten näher an nominal, Fenster kürzer als 986 ms; Energie sinkt ohne Low-Power |
 | L04 | **Gemessen 09.12.2026 (Abschnitt 4): −37.3 % zu L03b.** 500 ms im Job per `LP_SleepMs(500)` im Modus Sleep statt `McuWait_WaitOSms(500)` (`LP_CONFIG_SLEEP_IN_JOB 1` in `lpc804/src/LowPower.h`), Wecken per WKT mit LPOsc 1 MHz ±3 % (Datenblatt LPC804 Tab. 17, Fig. 14); LPOsc in `LP_InitWkt()` eingeschaltet (`POWER_DisablePD(kPDRUNCFG_PD_LPOSC)`), WKT-ISR startet den Timer nicht mehr neu, Prüfen/Einschlafen mit gesperrten Interrupts. Debug-Build (-O0, wie L01/L02), Disassembly: `bl LP_SleepMs` statt `McuWait_Waitms(500)`. Vdd 1.8 V, Vergleich mit L03b. Danach L05 Deep-sleep, L06 Power-down (nur `LP_LOW_POWER_MODE` ändern) | Wartephase: Sleep laut Datenblatt Tab. 12 ca. 0.6 mA statt ca. 1.3 mA aktiv, Fenster ca. 290 ms kürzer, weil der WKT genau 500 ms misst statt ca. 790 ms (B1) |
-| L4 | Compiler -Os (nach Fix B2) | Sortierphase kürzer |
+| L06 | Compiler -Os (nach Fix B2) | Sortierphase kürzer |
 | T01 | tinyK22 Baseline | Referenz |
-| T1 | Release-Build (`-Os`), danach `EPP_OPT=-O2/-O3` (B10); je bei HSRUN 120 MHz und VLPR 4 MHz | Sortierphase (~17 ms) kürzer, kleiner Effekt, da Warten dominiert (B8) |
-| T2 | RUN 80 MHz statt HSRUN 120 MHz (`PL_CONFIG_CLOCK PL_CLOCK_RUN_80_MHZ`, Code vorhanden seit `84f9f28`) | Voraussetzung für Low-Power (B9); Strom beim aktiven Warten tiefer, Fensterdauer gleich |
-| T3 | 500 ms Warten in WAIT + LPTMR statt aktivem Warten | Strom in Phase B tiefer (Core-Takt aus) |
-| T4 | STOP (bzw. VLPS) + LPTMR statt WAIT, inkl. PEE-Rückschaltung | Strom in Phase B nochmals deutlich tiefer |
+| T03 | Release-Build (`-Os`), danach `EPP_OPT=-O2/-O3` (B10); je bei HSRUN 120 MHz und VLPR 4 MHz | Sortierphase (~17 ms) kürzer, kleiner Effekt, da Warten dominiert (B8) |
+| T05 | RUN 80 MHz statt HSRUN 120 MHz (`PL_CONFIG_CLOCK PL_CLOCK_RUN_80_MHZ`, Code vorhanden seit `84f9f28`) | Voraussetzung für Low-Power (B9); Strom beim aktiven Warten tiefer, Fensterdauer gleich |
+| T07 | 500 ms Warten in WAIT + LPTMR statt aktivem Warten | Strom in Phase B tiefer (Core-Takt aus) |
+| T08 | STOP (bzw. VLPS) + LPTMR statt WAIT, inkl. PEE-Rückschaltung | Strom in Phase B nochmals deutlich tiefer |
 | T16 | **Gemessen 09.12.2026 (Felix, siehe Abschnitt 4): +7.6 % gegen T15, Sortieren nicht schneller, mehr Strom. Verworfen, Schalter wieder 0.** `selectionSort` aus dem RAM (`SORT_CONFIG_RUN_FROM_RAM 1` in `tinyK22/src/SelectionSort.h`), sonst wie T12 (`-Os`, LPO). Bauen `cmake --build --preset release`, flashen `epp.ps1 flash tinyk22 release`, messen `epp.ps1 measure tinyk22 T16`. Vergleich mit T12 (aktiv 11.44 ms, 1.993 mJ) | Sortierphase (ca. 8.8 ms) deutlich kürzer, falls Flash-Wartezyklen der Engpass sind (T14) |
 | T18 | **Gemessen 09.12.2026 (Felix, Abschnitt 4): −6.7 % zu T15, Marker-Zeiten unverändert. Übernommen (Schalter 1).** Marker: die 3 × 1 ms aktives Warten in `blink()` (`application.c`) durch WAIT ersetzt (`LP_CONFIG_MARKER_WAIT 1` in `LowPower.h`, `LP_WaitMs()` in `LowPower.c`). Wecker PIT Kanal 0 am Bustakt (40 MHz bei RUN 80 MHz laut `board/clock_config.c`, OUTDIV2 /2; Periode zur Laufzeit aus `CLOCK_GetFreq(kCLOCK_BusClk)`), da der LPTMR mit LPO (1 kHz) für 1 ms zu grob ist und VLPS pro Aufwachen ca. 1 ms PLL-Neustart kostet. Prüfen und Einschlafen mit gesperrten Interrupts (`cpsid` … `wfi` … `cpsie`), damit kein Interrupt zwischen Prüfen und `wfi` verloren geht. Disassembly: 3 Aufrufe `bl LP_WaitMs` mit `r0 = 1` in `workerJob`, Flag wird in der Schleife jedes Mal neu gelesen. m_text 5784 B (mit Schalter 0: 4808 B, gleich wie T15). Bauen `cmake --build --preset release`, flashen `epp.ps1 flash tinyk22 release`. Vergleich mit T17 (1.8 V) bzw. T15 (3.3 V), genau eine Änderung. Prüfen: Marker weiterhin ca. 1 ms (Stromverlauf) | aktive Phase ca. 3 ms kürzer (Fensterdauer bleibt) |
 | T20 | Board-Grundstrom (T13, 0.64 mA) im kleineren MCU-Link-Messbereich kontrollieren (Offset des 350-mA-Bereichs?) und Verbraucher im Schema suchen | Klärt den grössten verbleibenden Posten (ca. 55 % der Energie) |
@@ -458,5 +457,6 @@ Gemessen in L01: 1.87 mA aktiv. Die Datenblattwerte gelten mit allen Pins als Au
 | T22 | Stufe 1: Idle Hook mit `dsb`/`wfi`/`isb` (WAIT), SysTick 1 kHz weckt jede ms | ca. WAIT-Niveau wie T07 (ca. 12 mA), etwas mehr wegen 1000 Aufwachvorgängen pro Sekunde |
 | T23 | Stufe 2: Tickless Idle (`configUSE_TICKLESS_IDLE 1`), SysTick, WFI in `McuRTOS_vOnPreSleepProcessing`, der Idle Hook schläft nicht (sonst doppelt) | leicht unter T22: SysTick (24 Bit bei 80 MHz) weckt nur noch ca. alle 210 ms |
 | T24 | Stufe 3: Tickless Idle, RTOS-Tick vom LPTMR0 am LPO 1 kHz (`configSYSTICK_USE_LOW_POWER_TIMER 1`), Schlaf in VLPS (`LP_EnterLowPowerMode()`, PLL danach wieder PEE) | Grössenordnung T12 (ca. 2 mJ) plus RTOS-Overhead, Fenster wegen LPO ca. 1.5 % länger |
+| L07 | **Offen, nicht gemessen.** Power-down statt Deep-sleep (`LP_MODE_POWER_DOWN` in `lpc804/src/LowPower.h`) | höchstens die 131 µJ des Schlafs in L06 (28 %) kleiner |
 
 **Umsetzung RTOS-Messreihe (T21 bis T24, gemessen 09.12.2026, Ergebnisse Abschnitt 4):** Stufe beim Konfigurieren mit `-DEPP_RTOS_LP=<0..3>` (`tinyK22/CMakeLists.txt`); nur dann wird FreeRTOS gebaut, ohne den Schalter bare-metal (Stand nach Merge, `tinyK22/src/IncludeMcuLibConfig.h`). Hooks in `tinyK22/src/FreeRtosHooks.c`. Im RTOS-Betrieb sind `LP_CONFIG_USE_LP_TIMER` und `LP_CONFIG_MARKER_WAIT` 0 (`LowPower.h`): alle Wartezeiten laufen über `vTaskDelay`, damit der Idle Task schlafen kann. In Stufe 3 gehört LPTMR0 dem RTOS-Tick. PMPROT für VLPS setzt jetzt `LP_Init()`. SystemView-Hooks aus (`configUSE_SEGGER_SYSTEM_VIEWER_HOOKS 0`), Task-Stack 800 B. Die Marker-Wartezeit `vTaskDelay(1)` dauert bis zum nächsten Tick, also 0–1 ms statt 1 ms. Vorab geprüft: alle vier Stufen kompilieren und linken (arm-none-eabi-gcc 13.2, `-Os`). Im Disassembly hat Stufe 0 kein `wfi`, Stufe 1 `wfi` im Idle Hook, Stufe 2 `wfi` in `McuRTOS_vOnPreSleepProcessing`, Stufe 3 dort den Sprung nach `LP_EnterLowPowerMode` und `LPTMR0_IRQHandler` aus dem FreeRTOS-Port. Auf dem Target geprüft: alle vier Stufen laufen (Messungen T21 bis T24).
