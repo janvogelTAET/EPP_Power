@@ -72,7 +72,30 @@ Bei 1.8 V beendet der MCU-Link das Messfenster etwa 1 ms zu früh, genau in dem 
 | LPTMR vom 32-kHz-Oszillator (T11) | wacht nicht auf | verworfen, stattdessen LPO (T12) |
 | unbenutzte Modultakte abschalten | nicht gemessen | Register ausgelesen, es laufen nur die benötigten Takte |
 | 4 MHz (VLPR) statt 80 MHz (T06) | schlechter als Schlafen | pro Takt fast doppelt so viel Energie wie bei 80 MHz |
-| FreeRTOS statt bare-metal (T21–T24) | bestenfalls 2.30 mJ, +15 % gegen T12 | Ein Idle Hook mit WAIT halbiert den Strom. Erst Tickless Idle mit dem Low-Power-Timer erlaubt VLPS, Tick und Taskwechsel kosten zusätzlich |
+| FreeRTOS statt bare-metal (T21–T24) | bestenfalls 2.30 mJ, +15 % gegen T12 | siehe nächster Abschnitt |
+
+<div style="break-before: page"></div>
+
+### FreeRTOS statt bare-metal (T21–T24)
+
+Zusätzlich haben wir untersucht, was ein RTOS an Energie kostet. Aufbau, Board und Firmware entsprechen T12 (Release `-Os`, 80 MHz), aber der workerJob läuft als FreeRTOS-Task, und alle Wartezeiten laufen über `vTaskDelay`, damit der Idle Task schlafen kann. Die Stufe wird beim Konfigurieren mit `-DEPP_RTOS_LP=<0..3>` gewählt, ohne diesen Schalter bleibt der Build bare-metal.
+
+| ID | Stufe | Schlaf im Leerlauf | Strom im Fenster | E pro Job | Δ zu T21 |
+|---|---|---|---|---|---|
+| T21 | 0: Idle Task dreht leer | keiner | 23.3 mA | 39.56 mJ | – |
+| T22 | 1: Idle Hook mit `wfi` | WAIT, SysTick weckt jede ms | 12.0 mA | 20.41 mJ | −48 % |
+| T23 | 2: Tickless Idle, SysTick | WAIT | 12.0 mA | 20.42 mJ | −48 % |
+| T24 | 3: Tickless Idle, Tick vom LPTMR (LPO 1 kHz) | VLPS, danach PLL wieder auf 80 MHz | 1.32 mA | 2.299 mJ | −94 % |
+| T12 | bare-metal zum Vergleich | VLPS | 1.16 mA | 1.993 mJ | |
+
+![tinyK22 bei 3.3 V: Stromverlauf eines workerJob (jeweils zweites Trigger-Fenster) für die RTOS-Stufen und bare-metal T12, logarithmische Achse. T23 deckt sich mit T22 und ist nicht eingezeichnet.](docs/tinyk22_rtos.png)
+
+- **T21:** Ohne Hook dreht der Idle Task leer. Mit 23.3 mA braucht er mehr als aktives Warten bare-metal.
+- **T22 und T23:** WAIT halbiert den Strom. Tickless Idle mit SysTick bringt gegenüber dem Idle Hook nichts Messbares. Die 1000 Aufwachvorgänge pro Sekunde kosten also kaum, der WAIT-Strom dominiert.
+- **T24:** Erst mit dem LPTMR als RTOS-Tick ist VLPS möglich, denn der SysTick steht im VLPS still. Der Schlafstrom ist mit 0.68 mA gleich wie bare-metal. Trotzdem braucht T24 15 % mehr Energie als T12: Die aktive Phase dauert ca. 13 ms bei ca. 22 mA statt 11.4 ms bei 20.3 mA (Scheduler und Taskwechsel), und am Fensterende kommen ca. 4 ms für Aufwachen und Marker dazu, weil jeder Marker (`vTaskDelay(1)`) erneut in VLPS geht und danach die PLL neu startet.
+- **Funktion:** `vTaskDelay(1)` wartet nur bis zum nächsten Tick, die Marker dauern darum 0 bis 1 ms statt 1 ms.
+
+**Fazit:** Mit FreeRTOS lässt sich über Tickless Idle derselbe Schlafmodus erreichen wie bare-metal, der bare-metal-Weg bleibt auf diesem Aufbau aber sparsamer. FreeRTOS wurde darum nicht übernommen, der Standard-Build ist bare-metal. Auf dem LPC804 wurde kein RTOS untersucht.
 
 <div style="break-before: page"></div>
 
