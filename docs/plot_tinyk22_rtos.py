@@ -1,8 +1,9 @@
 # Erzeugt docs/tinyk22_rtos.png: Stromverlauf eines Trigger-Fensters (tinyK22, 3.3 V) fuer die RTOS-Stufen T21, T22, T24
 # und bare-metal T12 als Vergleich (T23 deckt sich mit T22). Quelle: tinyK22/measurements/<ID>.csv
-# Aufruf: python docs/plot_tinyk22_rtos.py
+# Aufruf: python docs/plot_tinyk22_rtos.py [--folie]
 import csv
 import pathlib
+import sys
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
@@ -30,7 +31,8 @@ def window(csv_path, n=1):
     return [t - w[0][0] for t, _ in w], [i for _, i in w]
 
 
-fig, ax = plt.subplots(figsize=(7, 3.2), dpi=250)
+FOLIE = "--folie" in sys.argv  # Fassung fuer die Praesentation: kleinere Flaeche, Schrift relativ groesser
+fig, ax = plt.subplots(figsize=(4.6, 3.4) if FOLIE else (7, 3.2), dpi=250)
 for sid, label, color, ls in SERIES:
     t, i = window(ROOT / "tinyK22" / "measurements" / f"{sid}.csv")
     ax.plot(t, i, color=color, linewidth=0.8, linestyle=ls, label=label)
@@ -46,8 +48,8 @@ for s in ("top", "right"):
 for s in ("left", "bottom"):
     ax.spines[s].set_color(GRID)
 ax.tick_params(colors=TEXT2, labelsize=8)
-ax.legend(fontsize=8, frameon=False, ncol=2, loc="center", bbox_to_anchor=(0.5, 0.45))
+ax.legend(fontsize=8, frameon=False, ncol=1 if FOLIE else 2, loc="center", bbox_to_anchor=(0.5, 0.45))
 fig.tight_layout()
-out = pathlib.Path(__file__).with_name("tinyk22_rtos.png")
+out = pathlib.Path(__file__).with_name("tinyk22_rtos" + ("_folie" if FOLIE else "") + ".png")
 fig.savefig(out)
 print(out)

@@ -54,35 +54,32 @@ td.n, th.n { text-align: right; white-space: nowrap; }
 <!-- 1 Titel -->
 <section class="slide title">
   <h1>Weniger Energie pro workerJob</h1>
-  <div class="sub">tinyK22 und LPC804: gleiche Funktion, ein Bruchteil der Energie</div>
+  <div class="sub">tinyK22 und LPC804, gleiche Funktion</div>
   <div class="res">
-    <div><div class="big">−96 %</div><p>tinyK22<br><span class="small">55.7 → 1.99 mJ, gleicher Aufbau (T02 → T12)</span></p></div>
-    <div><div class="big">−92 %</div><p>LPC804<br><span class="small">6.06 → 0.474 mJ (L01 → L06)</span></p></div>
+    <div><div class="big">−96 %</div><p>tinyK22</p></div>
+    <div><div class="big">−92 %</div><p>LPC804</p></div>
   </div>
-  <p class="small">Felix Kaufmann, Jan Vogel, Tom Walker · EPP Embedded Power, HS 2026</p>
+  <p>Felix Kaufmann, Jan Vogel, Tom Walker · EPP, HS 2026</p>
 </section>
 
 <!-- 2 Aufgabe und Messung -->
 <section class="slide">
-  <h2>Aufgabe und Messgrösse</h2>
-  <p><strong>Ein workerJob</strong> (<code>src/application.c</code>), gemessen solange der Trigger-Pin high ist:</p>
-  <div class="tl">
-    <div class="m">Marker<br>1+1 ms</div><div class="s">500 × Selection Sort</div><div class="w">500 ms warten</div>
-    <div class="m">Marker<br>1 ms</div><div class="p">3 s Pause<br>(nicht gemessen)</div>
+  <h2>Aufgabe und Messung</h2>
+  <p>Energie eines workerJob, gemessen solange der Trigger-Pin high ist:</p>
+  <div class="tl" style="margin-bottom:6mm">
+    <div class="m">Marker</div><div class="s">500 × Sortieren</div><div class="w">500 ms warten</div>
+    <div class="m">Marker</div><div class="p">3 s Pause</div>
   </div>
-  <p class="small" style="margin-bottom:4mm">Zeitstrahl nicht massstäblich.</p>
   <div class="cols">
     <div>
       <ul>
-        <li>MCU-Link Pro speist das Board über den Messpfad, 50 kS/s, Trigger an J19</li>
-        <li>Energie pro Fenster = ∫ U·I dt aus der CSV, gemittelt über 4–6 Fenster</li>
-        <li>Pro Messung <strong>genau eine Änderung</strong>; Streuung ≤ ±2 %</li>
-        <li>Verglichen wird nur innerhalb desselben Aufbaus</li>
+        <li>MCU-Link Pro misst den Strom, 50 kS/s</li>
+        <li>Mittel über 4–6 Fenster, Streuung ≤ ±2 %</li>
+        <li>Pro Messung <strong>genau eine Änderung</strong></li>
       </ul>
     </div>
     <div style="flex:0 0 92mm">
       <div class="photos"><img src="aufbau_tinyk22.jpg" alt="Aufbau tinyK22"><img src="aufbau_lpc804.jpg" alt="Aufbau LPC804"></div>
-      <div class="cap">Links tinyK22, rechts LPC804, beide am MCU-Link Pro.</div>
     </div>
   </div>
   <div class="foot"><span>EPP Power · Kaufmann, Vogel, Walker</span><span>2</span></div>
@@ -94,16 +91,14 @@ td.n, th.n { text-align: right; white-space: nowrap; }
   <div class="cols">
     <div>
       <div class="big">97 %</div>
-      <p>der Energie eines Jobs auf dem tinyK22 (Original, 55.7 mJ) ist <strong>aktives Warten</strong>: Die CPU zählt 500 ms lang bei 120 MHz.</p>
-      <p class="small">Sortieren dauert nur 17 ms (Debug-Build).</p>
+      <p>der Energie ist aktives Warten (tinyK22)</p>
     </div>
     <div>
       <div class="big">1.575 ×</div>
-      <p>zu lang wartet der LPC804 im Original: Die Warteschleife zählt NOP-Befehle, ihre Korrektur war ausgeschaltet. Aus 500 ms werden 790 ms.</p>
-      <p class="small">Korrigiert mit Faktor 7/11: 3-s-Pause dauert 3.02 s (L03b).</p>
+      <p>zu lange Wartezeit (LPC804)</p>
     </div>
   </div>
-  <p><strong>Folgerung:</strong> Zuerst das Warten durch Schlafen ersetzen. Schnellerer Code bringt erst danach etwas.</p>
+  <p><strong>Zuerst Warten durch Schlafen ersetzen.</strong></p>
   <div class="foot"><span>EPP Power · Kaufmann, Vogel, Walker</span><span>3</span></div>
 </section>
 
@@ -111,26 +106,24 @@ td.n, th.n { text-align: right; white-space: nowrap; }
 <section class="slide">
   <h2>tinyK22: Schritt für Schritt</h2>
   <div class="fig"><img src="tinyk22_energie_folie.png" alt="Energie pro workerJob tinyK22 je Schritt"></div>
-  <div class="cap">Energie pro workerJob, logarithmische Achse. Blau: Aufbau Jan (55.7 → 1.99 mJ), orange: Aufbau Felix (1.23 → 0.685 mJ). Gleiche Firmware ergibt auf den zwei Aufbauten 1.99 bzw. 1.23 mJ, Unterschied nur im Schlafstrom.</div>
   <div class="foot"><span>EPP Power · Kaufmann, Vogel, Walker</span><span>4</span></div>
 </section>
 
 <!-- 5 tinyK22 Hebel -->
 <section class="slide">
-  <h2>tinyK22: Die grossen Hebel hängen voneinander ab</h2>
+  <h2>tinyK22: Die grossen Hebel</h2>
   <table>
     <thead><tr><th>Schritt</th><th>Massnahme</th><th class="n">Wirkung</th><th>Warum</th></tr></thead>
     <tbody>
-      <tr><td>T05</td><td>80 MHz (RUN) statt 120 MHz (HSRUN)</td><td class="n">−35 %</td><td>Voraussetzung: aus HSRUN ist kein Low-Power-Modus erlaubt</td></tr>
-      <tr><td>T07</td><td>500 ms in WAIT, LPTMR weckt</td><td class="n">−41 %</td><td>CPU-Kern angehalten</td></tr>
-      <tr><td>T08</td><td>VLPS statt WAIT, danach PLL wieder auf 80 MHz</td><td class="n"><strong>−83 %</strong></td><td>fast der ganze Chip schläft: grösster Einzelschritt</td></tr>
-      <tr><td>T09</td><td>Release-Build <code>-Os</code></td><td class="n">−30 %</td><td>aktive Phase 28 → 11 ms; vorher brachte der Compiler nur −5 %</td></tr>
-      <tr><td>T12</td><td>LPTMR vom LPO (1 kHz), Quarz im Schlaf aus</td><td class="n">−19 %</td><td>Quarz kostete 0.30 mA im Schlaf</td></tr>
-      <tr><td>T17</td><td>Versorgung 1.8 V statt 3.3 V</td><td class="n">−41 %</td><td>interner Regler: Strom bleibt, Leistung sinkt linear mit U</td></tr>
-      <tr><td>T18</td><td>Marker-Wartezeiten (3 × 1 ms) in WAIT, PIT weckt</td><td class="n">−6.7 %</td><td>Marker bleiben 1 ms lang</td></tr>
+      <tr><td>T05</td><td>80 MHz statt 120 MHz</td><td class="n">−35 %</td><td>Voraussetzung für Low-Power</td></tr>
+      <tr><td>T07</td><td>500 ms in WAIT</td><td class="n">−41 %</td><td>CPU-Kern steht</td></tr>
+      <tr><td>T08</td><td>VLPS statt WAIT</td><td class="n"><strong>−83 %</strong></td><td>fast der ganze Chip schläft</td></tr>
+      <tr><td>T09</td><td>Release-Build <code>-Os</code></td><td class="n">−30 %</td><td>aktive Phase 28 → 11 ms</td></tr>
+      <tr><td>T12</td><td>LPTMR vom LPO, Quarz aus</td><td class="n">−19 %</td><td>Quarz kostete 0.30 mA</td></tr>
+      <tr><td>T17</td><td>1.8 V statt 3.3 V</td><td class="n">−41 %</td><td>Leistung sinkt linear mit U</td></tr>
+      <tr><td>T18</td><td>Marker in WAIT</td><td class="n">−6.7 %</td><td>Marker bleiben 1 ms</td></tr>
     </tbody>
   </table>
-  <p class="small" style="margin-top:3mm">Ohne Taktwechsel kein Schlafmodus, ohne Weckquelle kein Schlaf, ohne PLL-Rückschaltung falscher Takt nach dem Aufwachen.</p>
   <div class="foot"><span>EPP Power · Kaufmann, Vogel, Walker</span><span>5</span></div>
 </section>
 
@@ -150,11 +143,9 @@ td.n, th.n { text-align: right; white-space: nowrap; }
           <tr><td>L06</td><td>Release <code>-Os</code> + LTO</td><td class="n"><strong>0.474</strong></td></tr>
         </tbody>
       </table>
-      <p class="small" style="margin-top:3mm;font-size:9.5pt">Release war wegen <code>-O0</code> in <code>CMakeLists.txt</code> nie optimiert. Mit LTO hing er im HardFault: <code>main</code> wurde in die naked <code>ResetISR</code> kopiert; behoben mit <code>noinline</code>.</p>
     </div>
     <div class="fig">
       <img src="lpc804_fenster_folie.png" alt="Stromverlauf LPC804">
-      <div class="cap">Stromverlauf eines Jobs bei 1.8 V. Deep-sleep: 500 ms bei 145 µA statt 1.57 mA. L06: Sortieren 192 → 121 ms.</div>
     </div>
   </div>
   <div class="foot"><span>EPP Power · Kaufmann, Vogel, Walker</span><span>6</span></div>
@@ -166,56 +157,56 @@ td.n, th.n { text-align: right; white-space: nowrap; }
   <table>
     <thead><tr><th>Versuch</th><th class="n">Ergebnis</th><th>Erkenntnis</th></tr></thead>
     <tbody>
-      <tr><td>4 MHz (VLPR) statt 80 MHz (T06)</td><td class="n">schlechter</td><td>pro Takt fast doppelt so viel Energie: schnell arbeiten, dann schlafen</td></tr>
-      <tr><td>FreeRTOS, Tickless Idle + VLPS (T21–T24)</td><td class="n">+15 %</td><td>Idle Task dreht ohne Hook leer (39.6 mJ); erst Tickless mit LPTMR erreicht VLPS</td></tr>
-      <tr><td>Sortieren aus dem RAM (T16)</td><td class="n">+7.6 %</td><td>gleich schnell, mehr Strom: der Flash ist nicht der Engpass</td></tr>
-      <tr><td><code>-O3</code> statt <code>-Os</code> (T04, T14)</td><td class="n">±0 … +2.5 %</td><td>weniger Befehle, aber nicht schneller</td></tr>
-      <tr><td>Debug-Pins im Schlaf abschalten (T10)</td><td class="n">±0</td><td>nicht Ursache des Schlafstroms</td></tr>
-      <tr><td>LPTMR vom 32-kHz-Oszillator (T11)</td><td class="n">wacht nicht auf</td><td>ersetzt durch LPO (T12)</td></tr>
+      <tr><td>4 MHz (VLPR) statt 80 MHz (T06)</td><td class="n">schlechter</td><td>schnell arbeiten, dann schlafen</td></tr>
+      <tr><td>FreeRTOS statt bare-metal (T21–T24)</td><td class="n">+15 %</td><td>nächste Folie</td></tr>
+      <tr><td>Sortieren aus dem RAM (T16)</td><td class="n">+7.6 %</td><td>Flash ist nicht der Engpass</td></tr>
+      <tr><td><code>-O3</code> statt <code>-Os</code> (T04, T14)</td><td class="n">±0 … +2.5 %</td><td>nicht schneller</td></tr>
+      <tr><td>Debug-Pins im Schlaf aus (T10)</td><td class="n">±0</td><td>keine Wirkung</td></tr>
+      <tr><td>LPTMR vom 32-kHz-Oszillator (T11)</td><td class="n">wacht nicht auf</td><td>durch LPO ersetzt</td></tr>
     </tbody>
   </table>
   <div class="foot"><span>EPP Power · Kaufmann, Vogel, Walker</span><span>7</span></div>
 </section>
 
-<!-- 8 Gleiche Funktion -->
+<!-- 8 FreeRTOS -->
 <section class="slide">
-  <h2>Gleiche Funktion: so geprüft</h2>
-  <table>
-    <thead><tr><th>Prüfpunkt</th><th>Beleg</th></tr></thead>
-    <tbody>
-      <tr><td>500 × Sortieren</td><td>Schleife mit 500 Aufrufen im Maschinencode jedes Builds; Sortierphase im Stromverlauf</td></tr>
-      <tr><td>500 ms Warten</td><td>Fensterdauer jeder Messung (tinyK22 513–529 ms); LPC804: 3-s-Pause dauert 3.02 s</td></tr>
-      <tr><td>LED-Marker 1 ms</td><td>tinyK22: Stromstufe der LED sichtbar, auch in WAIT 1.0 ms. LPC804: LED nicht im Messpfad, Dauer über Warteschleife</td></tr>
-      <tr><td>Ablauf stabil</td><td>Fenster im regelmässigen Abstand: kein Neustart, kein Hänger</td></tr>
-    </tbody>
-  </table>
-  <p class="small" style="margin-top:4mm">Bei 1.8 V und Deep-sleep endet das Trigger-Fenster beim Aufwachen zu früh; der fehlende Stoppmarker wurde aus Aufnahmen ohne Trigger bestimmt und addiert.</p>
+  <h2>FreeRTOS: schläft nur, wenn man es lässt</h2>
+  <div class="cols">
+    <div style="flex:0 0 106mm">
+      <table style="font-size:10.5pt">
+        <thead><tr><th>ID</th><th>Stufe</th><th class="n">mA</th><th class="n">mJ</th></tr></thead>
+        <tbody>
+          <tr><td>T21</td><td>Idle Task dreht leer</td><td class="n">23.3</td><td class="n">39.56</td></tr>
+          <tr><td>T22</td><td>Idle Hook mit <code>wfi</code> (WAIT)</td><td class="n">12.0</td><td class="n">20.41</td></tr>
+          <tr><td>T23</td><td>Tickless Idle, SysTick (WAIT)</td><td class="n">12.0</td><td class="n">20.42</td></tr>
+          <tr><td>T24</td><td>Tickless Idle, LPTMR-Tick, VLPS</td><td class="n">1.32</td><td class="n"><strong>2.299</strong></td></tr>
+          <tr><td>T12</td><td>bare-metal zum Vergleich</td><td class="n">1.16</td><td class="n">1.993</td></tr>
+        </tbody>
+      </table>
+      <ul style="margin-top:4mm">
+        <li>Tickless mit SysTick bringt nichts</li>
+        <li>VLPS erst mit LPTMR-Tick</li>
+        <li>+15 % gegen bare-metal</li>
+      </ul>
+    </div>
+    <div class="fig">
+      <img src="tinyk22_rtos_folie.png" alt="Stromverlauf RTOS-Stufen tinyK22">
+    </div>
+  </div>
   <div class="foot"><span>EPP Power · Kaufmann, Vogel, Walker</span><span>8</span></div>
 </section>
 
 <!-- 9 Erkenntnisse -->
 <section class="slide">
   <h2>Erkenntnisse</h2>
-  <div class="cols">
-    <div>
-      <ol>
-        <li><strong>Zuerst messen, wo die Energie hingeht.</strong> Compiler: −5 % vor dem Schlaf, −30 % danach.</li>
-        <li><strong>Schnell arbeiten, dann tief schlafen.</strong></li>
-        <li><strong>Spannung wirkt linear</strong>, nicht quadratisch: beide MCUs regeln die Kernspannung intern.</li>
-        <li><strong>Messgerät und Aufbau prüfen.</strong> Gleiche Firmware, zwei Aufbauten: 1.99 und 1.23 mJ.</li>
-        <li><strong>Hypothesen einzeln testen.</strong> „Der Flash bremst“ war falsch (T16).</li>
-      </ol>
-    </div>
-    <div style="flex:0 0 78mm">
-      <p><strong>Offen</strong></p>
-      <ul>
-        <li class="small">LPC804 Power-down (L07): höchstens 131 µJ Schlaf-Anteil</li>
-        <li class="small">Höherer Schlafstrom von Jans Aufbau (0.44 mA) nicht zugeordnet</li>
-        <li class="small">Ursache des zu frühen Fensterendes bei Deep-sleep</li>
-      </ul>
-      <p style="margin-top:6mm"><strong>Daten, Code, Messprotokoll:</strong><br><span class="small">Team-Repository, IDs T01–T24, L01–L06</span></p>
-    </div>
-  </div>
+  <ol>
+    <li><strong>Zuerst messen, wo die Energie hingeht.</strong></li>
+    <li><strong>Schnell arbeiten, dann tief schlafen.</strong></li>
+    <li><strong>Spannung wirkt linear, nicht quadratisch.</strong></li>
+    <li><strong>Messgerät und Aufbau prüfen.</strong></li>
+    <li><strong>Hypothesen einzeln testen.</strong></li>
+    <li><strong>Ein RTOS schläft nur, wenn man es lässt.</strong></li>
+  </ol>
   <div class="foot"><span>EPP Power · Kaufmann, Vogel, Walker</span><span>9</span></div>
 </section>
 
