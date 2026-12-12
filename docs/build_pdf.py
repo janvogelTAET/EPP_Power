@@ -19,7 +19,7 @@ CSS = """
 @page { size: A4; margin: 20mm 18mm 20mm 18mm;
   @top-left { content: "Modul EPP, HS 2026"; width: 50%; vertical-align: bottom; padding-bottom: 3pt; border-bottom: 0.5pt solid #999; font: italic 8.5pt "Palatino Linotype", Palatino, Georgia, serif; color: #555; }
   @top-right { content: "Felix Kaufmann, Jan Vogel, Tom Walker"; text-align: right; width: 50%; vertical-align: bottom; padding-bottom: 3pt; border-bottom: 0.5pt solid #999; font: italic 8.5pt "Palatino Linotype", Palatino, Georgia, serif; color: #555; }
-  @bottom-left { content: "Stand 09.12.2026"; width: 50%; vertical-align: top; padding-top: 3pt; border-top: 0.5pt solid #999; font: 8.5pt "Palatino Linotype", Palatino, Georgia, serif; color: #555; }
+  @bottom-left { content: "13.12.2026"; width: 50%; vertical-align: top; padding-top: 3pt; border-top: 0.5pt solid #999; font: 8.5pt "Palatino Linotype", Palatino, Georgia, serif; color: #555; }
   @bottom-right { content: "Seite " counter(page) " von " counter(pages); text-align: right; width: 50%; vertical-align: top; padding-top: 3pt; border-top: 0.5pt solid #999; font: 8.5pt "Palatino Linotype", Palatino, Georgia, serif; color: #555; } }
 body { font-family: "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif; font-size: 10pt; line-height: 1.45;
        color: #111; font-variant-numeric: oldstyle-nums; hyphens: auto; }
