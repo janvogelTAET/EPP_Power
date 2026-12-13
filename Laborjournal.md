@@ -19,7 +19,7 @@ Ziel ist es, die Energie des vorgegebenen Blinky-Projekts auf dem tinyK22 (NXP K
 
 ### 2.1 Messaufbau
 
-- **tinyK22:** Der MCU-Link Pro speist den tinyK22 über den Stecker J9 (Pin Out/Target) und misst dabei den Strom mit 50 kS/s. Der Eingang von J9 hängt am 3V3-Pin von J10, GND von J9 ist mit GND des tinyK22 (Pin 40) verbunden. Der Trigger-Eingang des MCU-Link (J19 Pin 13) ist mit Pin 37 des tinyK22 verbunden. Messbereich 350 mA, während der Messung ist kein USB am Board.
+- **tinyK22:** Der MCU-Link Pro speist den tinyK22 über den Stecker J9 (Pin Out/Target) und misst dabei den Strom mit 50 000 Samples/s, also alle 20 µs einen Messwert (Zeitstempel in der CSV in 20-µs-Schritten). Ein LED-Marker von 1 ms umfasst damit 50 Messwerte. Der Eingang von J9 hängt am 3V3-Pin von J10, GND von J9 ist mit GND des tinyK22 (Pin 40) verbunden. Der Trigger-Eingang des MCU-Link (J19 Pin 13) ist mit Pin 37 des tinyK22 verbunden. Messbereich 350 mA, während der Messung ist kein USB am Board.
 - **LPC804:** Der LPC804 sitzt direkt auf dem MCU-Link Pro. Der Jumper J10 ist entfernt, damit der Strom durch den Messpfad fliesst: J10 3.3 V geht an J9 In, J9 Out an den mittleren Pin von J10 (VDD_LPC804). Der Trigger-Pin PIO0_9 ist ebenfalls mit J19 Pin 13 verbunden. Messbereich 50 mA.
 
 <figure class="pair"><img src="docs/aufbau_tinyk22.jpg" alt="Messaufbau tinyK22"><img src="docs/aufbau_lpc804.jpg" alt="Messaufbau LPC804"><figcaption>Links der tinyK22 am MCU-Link Pro, rechts der LPC804 direkt auf dem MCU-Link Pro. Beide werden über den Strommesspfad J9 gespeist, der Trigger liegt an J19.</figcaption></figure>
